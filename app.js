@@ -276,24 +276,73 @@ $('save-builder').addEventListener('click', () => {
   saveTests(); renderAll(); closeDlg('builder-dialog'); toast('Test saved.');
 });
 
-/* ---------- PDF import (text PDFs only; answers are never guessed) ---------- */
+/* ---------- PDF import (answers are never guessed) ---------- */
+const normalizeDigits = (text) => text.replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - '०'.charCodeAt(0)));
+const optionIndex = (label) => {
+  const upper = label.toUpperCase();
+  const latin = 'ABCD'.indexOf(upper);
+  return latin >= 0 ? latin : 'कखगघ'.indexOf(label);
+};
 function parseQuestions(txt) {
+  txt = normalizeDigits(txt);
   const key = {}; let main = txt;
-  const ki = txt.search(/answer\s*key|answers\s*:?\s*\n/i);
+  const ki = txt.search(/answer\s*key|answers\s*:?\s*\n|उत्तर(?:\s*कुंजी)?\s*[:：]?\s*\n/i);
   if (ki > 0) {
     main = txt.slice(0, ki);
-    txt.slice(ki).replace(/(\d{1,3})\s*[.:\-)]*\s*\(?([A-Da-d])\)?(?![a-z])/g, (_, n, a) => { key[+n] = a.toUpperCase().charCodeAt(0) - 65; });
+    txt.slice(ki).replace(/(\d{1,3})\s*[.:\-)]*\s*\(?([A-Da-dकखगघ])\)?(?![a-z])/g, (_, n, a) => { key[+n] = optionIndex(a); });
   }
-  const parts = main.split(/\n\s*(?:Q\.?\s*)?(\d{1,3})\s*[.)]\s+/), out = [];
+  const parts = main.split(/(?:^|\n)\s*(?:Q\.?\s*)?(\d{1,3})\s*[.)]\s+/), out = [];
   for (let i = 1; i < parts.length; i += 2) {
-    const n = +parts[i], m = parts[i + 1].replace(/\s+/g, ' ').trim().split(/\s*\(?\b([A-Da-d])[.)]\s+/);
-    if (m.length < 9 || m[1].toUpperCase() !== 'A' || m[3].toUpperCase() !== 'B') continue;
-    let d = m[8], ans = key[n] ?? null;
-    const im = d.match(/\s*(?:Ans(?:wer)?|Correct(?: answer)?)\s*[:\-]?\s*\(?([A-Da-d])\)?.*$/i);
-    if (im) { ans = im[1].toUpperCase().charCodeAt(0) - 65; d = d.slice(0, im.index); }
-    out.push({ id: uid() + n, text: m[0], options: [m[2], m[4], m[6], d].map((s) => s.trim()), answer: ans, subject: 'General', topic: 'Untagged', explanation: '' });
+    const n = +parts[i], body = parts[i + 1].replace(/\s+/g, ' ').trim();
+    const markers = [...body.matchAll(/(?:^|\s)(?:\(([A-Da-dकखगघ])\)|([A-Da-dकखगघ])[.)])\s*/g)];
+    if (markers.length !== 4 || markers.some((marker, index) => optionIndex(marker[1] || marker[2]) !== index)) continue;
+    const questionText = body.slice(0, markers[0].index).trim();
+    const options = markers.map((marker, index) => {
+      const start = marker.index + marker[0].length;
+      const end = index < markers.length - 1 ? markers[index + 1].index : body.length;
+      return body.slice(start, end).trim();
+    });
+    let ans = key[n] ?? null;
+    const im = options[3].match(/\s*(?:Ans(?:wer)?|Correct(?: answer)?|उत्तर)\s*[:\-：]?\s*\(?([A-Da-dकखगघ])\)?.*$/i);
+    if (im) { ans = optionIndex(im[1]); options[3] = options[3].slice(0, im.index).trim(); }
+    if (!questionText || options.some((option) => !option)) continue;
+    out.push({ id: uid() + n, text: questionText, options, answer: ans, subject: 'General', topic: 'Untagged', explanation: '' });
   }
   return out;
+}
+async function recognizePdf(pdf, language, status) {
+  if (!window.Tesseract) throw new Error('OCR engine failed to load. Check your internet connection and try again.');
+  const languageName = $('ocr-language').selectedOptions[0].textContent;
+  status.textContent = `Loading ${languageName} OCR data…`;
+  const worker = await Tesseract.createWorker(language, 1, {
+    logger: (message) => {
+      if (message.status === 'loading language traineddata' && message.progress != null) {
+        status.textContent = `Downloading ${languageName} OCR data… ${Math.round(message.progress * 100)}%`;
+      } else if (message.status === 'recognizing text' && message.progress != null) {
+        status.textContent = `Recognizing page text… ${Math.round(message.progress * 100)}%`;
+      }
+    },
+  });
+  let text = '';
+  try {
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      status.textContent = `Recognizing page ${pageNumber} of ${pdf.numPages}…`;
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Could not create a canvas to process this PDF page.');
+      await page.render({ canvasContext: context, viewport }).promise;
+      const result = await worker.recognize(canvas);
+      text += result.data.text + '\n';
+      canvas.width = 0; canvas.height = 0;
+      page.cleanup();
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return text;
 }
 async function handlePdf(file) {
   const st = $('import-status'); if (!file) return;
@@ -304,15 +353,28 @@ async function handlePdf(file) {
     const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; let txt = '';
     for (let p = 1; p <= pdf.numPages; p++) {
       const c = await (await pdf.getPage(p)).getTextContent(); let y = null;
-      for (const it of c.items) { const yy = it.transform[5]; if (y !== null && Math.abs(yy - y) > 3) txt += '\n'; txt += it.str + ' '; y = yy; }
+      for (const it of c.items) {
+        if (!('str' in it)) continue;
+        const yy = it.transform?.[5];
+        if (y !== null && yy != null && Math.abs(yy - y) > 3) txt += '\n';
+        txt += it.str + ' ';
+        if (yy != null) y = yy;
+      }
       txt += '\n';
     }
-    const qs = parseQuestions(txt);
-    if (!qs.length) { st.textContent = 'No MCQs found. Scanned PDFs need OCR, or use the manual builder.'; return; }
+    let qs = parseQuestions(txt);
+    if (!qs.length) {
+      txt = await recognizePdf(pdf, $('ocr-language').value, st);
+      qs = parseQuestions(txt);
+    }
+    if (!qs.length) { st.textContent = 'No MCQs recognized. Try a clearer PDF or use the manual builder.'; return; }
     tests.push({ id: 't' + uid(), name: file.name.replace(/\.pdf$/i, ''), source: 'pdf', questions: qs });
     saveTests(); renderAll();
     st.textContent = `Found ${qs.length} questions, ${qs.filter((q) => q.answer != null).length} with answers. Open "My question bank" to verify answers and tag topics.`;
-  } catch (err) { console.error(err); st.textContent = 'Could not read this PDF.'; }
+  } catch (err) {
+    console.error(err);
+    st.textContent = `Could not read this PDF. ${err instanceof Error ? err.message : String(err)}`;
+  }
 }
 $('pdf-file').addEventListener('change', (e) => { handlePdf(e.target.files[0]); e.target.value = ''; });
 const dz = $('drop-zone');

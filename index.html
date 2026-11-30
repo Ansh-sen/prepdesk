@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -85,7 +86,10 @@
   </main>
 </div>
 
-<dialog id="import-dialog" class="modal"><form method="dialog"><button class="modal-x" aria-label="Close">×</button></form><div class="modal-content"><h2>Import a PDF</h2><p class="modal-intro">Text-based PDFs with numbered questions and options A–D work best. Answer keys are read if found, never guessed.</p>
+<dialog id="import-dialog" class="modal"><form method="dialog"><button class="modal-x" aria-label="Close">×</button></form><div class="modal-content"><h2>Import a PDF</h2><p class="modal-intro">Text PDFs are read directly; scanned PDFs use OCR. Answer keys are read if found, never guessed.</p>
+  <label class="field-label" for="ocr-language">OCR language
+    <select id="ocr-language" class="text-input"><option value="eng+hin" selected>English + हिन्दी</option><option value="eng">English</option><option value="hin">हिन्दी</option></select>
+  </label>
   <label class="drop-zone" id="drop-zone"><input id="pdf-file" type="file" accept="application/pdf,.pdf"><strong>Tap to choose a PDF</strong><small>Processed in your browser, not uploaded</small></label>
   <div id="import-status" class="import-status" aria-live="polite"></div>
   <button class="button outline-button full-button" data-action="open-builder">Or add questions manually</button></div></dialog>
