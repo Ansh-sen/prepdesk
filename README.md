@@ -1,42 +1,92 @@
 # Prepdesk
 
-Prepdesk is a Hindi-first, bilingual examination-preparation platform. The repository keeps the existing browser app at the root and introduces the new React/FastAPI monorepo foundation alongside it.
-
-## Phase 2 status
-
-- React + TypeScript + Vite + Tailwind frontend in `frontend/`.
-- FastAPI modular-monolith backend in `backend/`.
-- SQLAlchemy 2.0 models and Alembic migration foundation.
-- PostgreSQL connection configuration via `DATABASE_URL`; no credentials are embedded in source.
-- Versioned health endpoint: `GET /api/v1/health`. It returns HTTP 200 only when the configured database is reachable.
-- OpenAPI documentation at `/docs`.
-- JWT access/refresh authentication, Argon2id password hashing, refresh rotation and revocation, HttpOnly refresh cookies, CSRF protection, RBAC, student profiles, password changes, account deletion, and super-admin user management are implemented.
-- Phase 2 does not add PDF ingestion, examination workflows, AI, institute operations, or third-party email delivery.
-
-See [Architecture](docs/architecture.md), [Database design](docs/database.md), and the [Phase 1 design baseline](docs/phase-1-architecture.md).
+Prepdesk is a Hindi-first, bilingual examination-preparation platform. The repository keeps the existing browser app at the root and introduces the new React + FastAPI + PostgreSQL modular-monolith foundation alongside it.
 
 ## Prerequisites
 
-- Python 3.11 or newer
-- Node.js 20.19+ or 22.12+ (Vite 8 requirement)
-- PostgreSQL 15+ or Docker Compose
+- Docker Desktop with WSL 2 backend (recommended full-stack development)
+- For hybrid local runs outside Docker:
+  - Python 3.11+ (`backend/.venv`)
+  - Node.js 20.19+ or 22.12+ (Vite 8 requirement)
 
-## Local setup (Windows PowerShell)
+## Environment setup
 
-From the repository root:
+From the repository root (`D:\pywhatkit\prepdesk`):
 
 ```powershell
 Copy-Item .env.example .env
-# Edit .env and replace POSTGRES_PASSWORD. Keep DATABASE_URL in sync.
-docker compose up -d db
+```
 
+Edit `.env` and set real local values for:
+
+- `POSTGRES_PASSWORD` (use URL-safe characters so `DATABASE_URL` stays valid)
+- `DATABASE_URL` (keep password in sync; use `127.0.0.1` on Windows so connections do not stall on IPv6 `::1` fallback)
+- `JWT_SECRET` (at least 32 random characters; startup fails if missing or left as a placeholder)
+
+## Option 1: Full Docker development (recommended)
+
+Start PostgreSQL, FastAPI backend (with automatic `alembic upgrade head`), and Vite frontend:
+
+```powershell
+docker compose up -d --build
+```
+
+Check container status and health:
+
+```powershell
+docker compose ps
+```
+
+Services (bound to `127.0.0.1` only):
+
+- Frontend: `http://localhost:5173` (or `http://127.0.0.1:5173`)
+- Backend API: `http://localhost:8000` (OpenAPI at `http://localhost:8000/docs`, health at `http://localhost:8000/api/v1/health`)
+- PostgreSQL: `127.0.0.1:5432` (internal containers connect via `db:5432`)
+
+Stop services without removing PostgreSQL data:
+
+```powershell
+docker compose stop
+# or remove containers while keeping the prepdesk-postgres volume:
+docker compose down
+```
+
+> Never run `docker compose down -v` unless you intentionally want to destroy the PostgreSQL database volume.
+
+View logs:
+
+```powershell
+docker compose logs -f backend
+docker compose logs -f db
+docker compose logs -f frontend
+```
+
+Run migrations inside Docker:
+
+```powershell
+docker compose exec backend alembic upgrade head
+docker compose exec backend alembic current
+```
+
+## Option 2: Hybrid local development (PostgreSQL in Docker, backend & frontend on Windows)
+
+Start only PostgreSQL in Docker:
+
+```powershell
+docker compose up -d db --wait
+```
+
+Prepare and run the backend (from the repository root):
+
+```powershell
 python -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -e "backend[dev]"
 backend\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini upgrade head
+backend\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini current
 backend\.venv\Scripts\python.exe -m uvicorn prepdesk.main:app --app-dir backend\src --reload
 ```
 
-In another terminal:
+In another terminal, start the frontend:
 
 ```powershell
 Set-Location frontend
@@ -44,26 +94,33 @@ npm ci
 npm run dev
 ```
 
-The frontend is served at `http://localhost:5173`; the API is at `http://localhost:8000`; OpenAPI is at `http://localhost:8000/docs`. To run migrations from the backend directory instead, use `alembic upgrade head`.
+Vite proxies `/api` requests to `http://localhost:8000` (`VITE_API_PROXY_TARGET`), so authentication cookies and CSRF protection stay same-origin.
 
-The commands above assume Docker Compose is available. If PostgreSQL is already running locally, skip `docker compose up -d db`. Set `DATABASE_URL` and `CORS_ORIGINS` in the root `.env` for a different local setup.
+## Verification & checks
 
-## Development checks
+Backend unit/API tests (locally or inside Docker):
 
 ```powershell
-backend\.venv\Scripts\python.exe -m pytest backend\tests
-Set-Location frontend
-npm run build
-npm run lint
+backend\.venv\Scripts\python.exe -m pytest backend\tests -v
+# or inside Docker:
+docker compose exec backend pytest -v
 ```
 
-The backend tests use in-memory SQLite to verify ORM mappings, relational constraints, API health behavior, CORS, and OpenAPI. A live PostgreSQL connection and migration run require an available PostgreSQL server.
+Frontend lint and production build:
 
-### Phase 2 environment
+```powershell
+Set-Location frontend
+npm run lint
+npm run build
+```
 
-Set `JWT_SECRET` to a cryptographically random value with at least 32 characters. Set `COOKIE_SECURE=true` and `CSRF_COOKIE_SECURE=true` for HTTPS deployments. Local development defaults to non-secure cookies for HTTP.
+Health check:
 
-Phase 2 authentication endpoints are available under `/api/v1/auth`, student endpoints under `/api/v1/users`, and super-admin endpoints under `/api/v1/admin`.
+```powershell
+curl.exe -fsS http://127.0.0.1:8000/api/v1/health
+```
+
+`GET /api/v1/health` returns HTTP `200` (`{"status":"ok","database":"ok"}`) only when PostgreSQL is reachable and the schema (`users` table) is migrated.
 
 ## Existing browser application
 

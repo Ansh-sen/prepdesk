@@ -306,9 +306,117 @@ function parseQuestions(txt) {
     const im = options[3].match(/\s*(?:Ans(?:wer)?|Correct(?: answer)?|उत्तर)\s*[:\-：]?\s*\(?([A-Da-dकखगघ])\)?.*$/i);
     if (im) { ans = optionIndex(im[1]); options[3] = options[3].slice(0, im.index).trim(); }
     if (!questionText || options.some((option) => !option)) continue;
-    out.push({ id: uid() + n, text: questionText, options, answer: ans, subject: 'General', topic: 'Untagged', explanation: '' });
+    out.push({ id: uid() + n, sourceNumber: n, text: questionText, options, answer: ans, subject: 'General', topic: 'Untagged', explanation: '' });
   }
   return out;
+}
+function extractAnswerKey(txt) {
+  const key = {};
+  const optionIndexFromText = (label) => {
+    const number = Number(label);
+    if (number >= 1 && number <= 4) return number - 1;
+    return optionIndex(label);
+  };
+  const answerKeyHeading = /\banswer\s*key\b/i.exec(txt);
+  if (answerKeyHeading) {
+    let section = txt.slice(answerKeyHeading.index + answerKeyHeading[0].length);
+    const explanationStart = /(?:^|\s)1\s*[.)]\s*Option\s*\([1-4]\)\s*is\s*correct\b/i.exec(section);
+    if (explanationStart) section = section.slice(0, explanationStart.index);
+    const tableEntry = /(?:^|\s)(\d{1,3})\s*[.)]?\s*(?:\(\s*([1-4A-Da-dकखगघ])\s*\)|[:\-]\s*([1-4A-Da-dकखगघ])\b|([1-4A-Da-dकखगघ])(?=\s|[.,;]))/g;
+    for (const match of section.matchAll(tableEntry)) {
+      key[+match[1]] = optionIndexFromText(match[2] || match[3] || match[4]);
+    }
+  }
+  const pattern = /(?:^|\s)(\d{1,3})\s*[.)]?\s*Option\s*\(([1-4])\)\s*is\s*correct\b/gi;
+  for (const match of txt.matchAll(pattern)) {
+    if (key[+match[1]] == null) key[+match[1]] = +match[2] - 1;
+  }
+  return key;
+}
+function parseNumberedChoiceQuestions(txt) {
+  const lines = normalizeDigits(txt).split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const questions = []; let current = null, pendingOption = false;
+  const startQuestion = (number, text) => {
+    pendingOption = false;
+    current = { number, text: text || '', options: [] };
+    questions.push(current);
+    const originalText = current.text;
+    const markers = [...originalText.matchAll(/(?:^|\s)([1-4])[.)]\s+/g)];
+    const start = markers.findIndex((_, index) =>
+      markers.slice(index, index + 4).map((marker) => +marker[1]).join('') === '1234');
+    if (start >= 0) {
+      const choices = markers.slice(start, start + 4);
+      const promptEnd = choices[0].index;
+      const optionStart = choices.map((marker) => marker.index + marker[0].length);
+      current.text = originalText.slice(0, promptEnd).trim();
+      current.options = choices.map((marker, index) =>
+        originalText.slice(optionStart[index], index < choices.length - 1 ? choices[index + 1].index : undefined).trim());
+    }
+  };
+  const addOptions = (line) => {
+    const first = line.match(/^\s*([1-4])([.)]?)\s+(.*)$/);
+    if (first && !first[2] && current.options.length === 0) return false;
+    if (!first || +first[1] !== current.options.length + 1) return false;
+    const remainder = first[3];
+    let expected = current.options.length + 2;
+    let start = 0;
+    for (const marker of remainder.matchAll(/\s+([1-4])[.)]\s+/g)) {
+      if (+marker[1] !== expected) continue;
+      current.options.push(remainder.slice(start, marker.index).trim());
+      start = marker.index + marker[0].length;
+      expected++;
+    }
+    current.options.push(remainder.slice(start).trim());
+    return true;
+  };
+  const looksLikeQuestion = (text) => /^(?:the following|select|which|what|who|whom|whose|how|identify|choose|find|in the|a sentence|following|arrange|read|consider|given|there|statements?|if\b|let\b|when\b|match|complete|fill\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|all\b|each\b|during\b|भारत|निम्न|दिए|कौन|क्या|किस|किसे|किसका|नीचे|सही|गलत|रिक्त|वाक्य|कथन|यदि|एक\b|दो\b)/i.test(text);
+  for (const line of lines) {
+    const numbered = line.match(/^(\d{1,3})[.)]\s+(.*)$/);
+    if (numbered) {
+      const number = +numbered[1], text = numbered[2];
+      if (!current || (number > current.number &&
+          (current.options.length >= 4 ||
+            looksLikeQuestion(text)))) {
+        startQuestion(number, text);
+        continue;
+      }
+    }
+    if (!current) continue;
+    const bareOption = line.match(/^([1-4])[.)]?$/);
+    if (bareOption && +bareOption[1] === current.options.length + 1) {
+      pendingOption = true;
+      continue;
+    }
+    if (pendingOption) {
+      current.options.push(line);
+      pendingOption = false;
+      continue;
+    }
+    if (current.options.length < 4 && addOptions(line)) continue;
+    if (current.options.length) current.options[current.options.length - 1] += ` ${line}`;
+    else current.text += `${current.text ? ' ' : ''}${line}`;
+  }
+  return questions.filter((q) => q.text && q.options.length === 4 && q.options.every(Boolean))
+    .map((q) => ({
+      id: uid() + q.number, sourceNumber: q.number, text: q.text, options: q.options, answer: null,
+      subject: 'General', topic: 'Untagged', explanation: '',
+    }));
+}
+function getOcrColumnText(data, pageWidth) {
+  const lines = data.blocks?.flatMap((block) =>
+    block.paragraphs?.flatMap((paragraph) => paragraph.lines || []) || []) || [];
+  if (!lines.some((line) => line.words?.length)) return data.text || '';
+  const columns = [[], []];
+  for (const line of lines) {
+    for (const index of [0, 1]) {
+      const words = line.words.filter((word) =>
+        (word.bbox.x0 + word.bbox.x1) / 2 < pageWidth / 2 === (index === 0))
+        .sort((a, b) => a.bbox.x0 - b.bbox.x0);
+      if (words.length) columns[index].push({ y: line.bbox.y0, x: words[0].bbox.x0, text: words.map((word) => word.text).join(' ') });
+    }
+  }
+  return columns.map((column) => column.sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((line) => line.text).join('\n')).join('\n');
 }
 async function recognizePdf(pdf, language, status) {
   if (!window.Tesseract) throw new Error('OCR engine failed to load. Check your internet connection and try again.');
@@ -335,7 +443,7 @@ async function recognizePdf(pdf, language, status) {
       if (!context) throw new Error('Could not create a canvas to process this PDF page.');
       await page.render({ canvasContext: context, viewport }).promise;
       const result = await worker.recognize(canvas);
-      text += result.data.text + '\n';
+      text += getOcrColumnText(result.data, viewport.width) + '\n';
       canvas.width = 0; canvas.height = 0;
       page.cleanup();
     }
@@ -363,11 +471,19 @@ async function handlePdf(file) {
       txt += '\n';
     }
     let qs = parseQuestions(txt);
+    if (!qs.length) qs = parseNumberedChoiceQuestions(txt);
     if (!qs.length) {
       txt = await recognizePdf(pdf, $('ocr-language').value, st);
       qs = parseQuestions(txt);
+      if (!qs.length) qs = parseNumberedChoiceQuestions(txt);
     }
     if (!qs.length) { st.textContent = 'No MCQs recognized. Try a clearer PDF or use the manual builder.'; return; }
+    const answerKey = extractAnswerKey(txt);
+    qs.forEach((question) => {
+      if (question.answer == null && answerKey[question.sourceNumber] != null) {
+        question.answer = answerKey[question.sourceNumber];
+      }
+    });
     tests.push({ id: 't' + uid(), name: file.name.replace(/\.pdf$/i, ''), source: 'pdf', questions: qs });
     saveTests(); renderAll();
     st.textContent = `Found ${qs.length} questions, ${qs.filter((q) => q.answer != null).length} with answers. Open "My question bank" to verify answers and tag topics.`;
