@@ -20,6 +20,13 @@ def _find_env_file() -> Path | None:
     return None
 
 
+def _default_storage_dir() -> Path:
+    env_file = _find_env_file()
+    if env_file is not None:
+        return env_file.parent / "storage"
+    return Path.cwd() / "storage"
+
+
 class Settings(BaseSettings):
     app_name: str = "Prepdesk API"
     api_v1_prefix: str = "/api/v1"
@@ -32,6 +39,14 @@ class Settings(BaseSettings):
     csrf_cookie_secure: bool = False
     register_rate_limit_per_minute: int = 20
     login_rate_limit_per_minute: int = 10
+
+    # Document ingestion and processing
+    storage_dir: Path = _default_storage_dir()
+    max_upload_size_mb: int = 25
+    ocr_languages: str = "hin+eng"
+    ocr_min_chars_per_page: int = 40
+    ocr_render_dpi: int = 220
+    processing_mode: str = "inline"
 
     model_config = SettingsConfigDict(
         env_file=_find_env_file(),
@@ -58,6 +73,25 @@ class Settings(BaseSettings):
             return None
         cleaned = str(value).strip()
         return cleaned or None
+
+    @field_validator("storage_dir", mode="before")
+    @classmethod
+    def normalize_storage_dir(cls, value: str | Path | None) -> Path:
+        if value is None or not str(value).strip():
+            return _default_storage_dir()
+        return Path(str(value).strip())
+
+    @field_validator("processing_mode", mode="before")
+    @classmethod
+    def normalize_processing_mode(cls, value: str | None) -> str:
+        cleaned = (value or "inline").strip().lower()
+        if cleaned not in {"inline", "worker"}:
+            raise ValueError("PROCESSING_MODE must be 'inline' or 'worker'.")
+        return cleaned
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_size_mb * 1024 * 1024
 
 
 def require_database_url(settings: Settings | None = None) -> str:

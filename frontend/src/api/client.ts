@@ -1,5 +1,12 @@
 export type Language = 'hi' | 'en'
 
+export type InstitutionMembership = {
+  institution_id: string
+  name: string
+  slug: string
+  role: string
+}
+
 export type User = {
   id: string
   full_name: string | null
@@ -8,6 +15,7 @@ export type User = {
   target_examination: string | null
   profile_picture_url: string | null
   roles?: string[]
+  institutions?: InstitutionMembership[]
   created_at: string
 }
 

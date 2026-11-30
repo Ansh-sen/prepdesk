@@ -5,14 +5,20 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from prepdesk.api.v1.schemas import RoleUpdateRequest, StatusUpdateRequest
+from prepdesk.api.v1.schemas import (
+    InstitutionCreateRequest,
+    InstitutionRoleAssignRequest,
+    RoleUpdateRequest,
+    StatusUpdateRequest,
+)
 from prepdesk.core.security import require_roles
 from prepdesk.db.session import get_db_session
-from prepdesk.models.identity import RefreshToken, Role, RoleAssignment, User
+from prepdesk.models.identity import Institution, RefreshToken, Role, RoleAssignment, User
 
 router = APIRouter(prefix="/admin", tags=["administration"])
 
 ALLOWED_ROLES = {"SUPER_ADMIN", "INSTITUTE_ADMIN", "STUDENT"}
+ALLOWED_INSTITUTION_ROLES = {"TEACHER", "INSTITUTION_ADMIN"}
 
 
 def role_codes(session: Session, user: User) -> list[str]:
@@ -123,3 +129,77 @@ def update_role(
     session.commit()
     session.refresh(user)
     return admin_user_payload(session, user)
+
+
+@router.post("/institutions", status_code=status.HTTP_201_CREATED)
+def create_institution(
+    payload: InstitutionCreateRequest,
+    session: Session = Depends(get_db_session),
+    _admin: User = Depends(require_roles("SUPER_ADMIN")),
+):
+    clean_slug = payload.slug.strip().lower()
+    existing = session.scalar(select(Institution).where(Institution.slug == clean_slug))
+    if existing is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Institution slug already exists.")
+    inst = Institution(name=payload.name.strip(), slug=clean_slug, is_active=True)
+    session.add(inst)
+    session.commit()
+    session.refresh(inst)
+    return {
+        "id": str(inst.id),
+        "name": inst.name,
+        "slug": inst.slug,
+        "is_active": inst.is_active,
+    }
+
+
+@router.post("/users/{user_id}/institution-role")
+def assign_institution_role(
+    user_id: str,
+    payload: InstitutionRoleAssignRequest,
+    session: Session = Depends(get_db_session),
+    _admin: User = Depends(require_roles("SUPER_ADMIN")),
+):
+    code_upper = payload.role.strip().upper()
+    if code_upper not in ALLOWED_INSTITUTION_ROLES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid institution role.")
+    user = session.get(User, _parse_user_id(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    inst = session.get(Institution, payload.institution_id)
+    if inst is None or not inst.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Institution not found.")
+
+    role_lookup = "TEACHER" if code_upper == "TEACHER" else "institution_admin"
+    role = session.scalar(select(Role).where(Role.code == role_lookup, Role.scope == "institution"))
+    if role is None:
+        role = Role(code=role_lookup, name=role_lookup.replace("_", " ").title(), scope="institution")
+        session.add(role)
+        session.flush()
+
+    existing_assign = session.scalar(
+        select(RoleAssignment).where(
+            RoleAssignment.user_id == user.id,
+            RoleAssignment.role_id == role.id,
+            RoleAssignment.institution_id == inst.id,
+        )
+    )
+    if existing_assign is not None:
+        existing_assign.is_active = True
+    else:
+        session.add(
+            RoleAssignment(
+                user_id=user.id,
+                role_id=role.id,
+                institution_id=inst.id,
+                scope="institution",
+                is_active=True,
+            )
+        )
+    session.commit()
+    return {
+        "user_id": str(user.id),
+        "institution_id": str(inst.id),
+        "institution_name": inst.name,
+        "role": role.code.upper(),
+    }

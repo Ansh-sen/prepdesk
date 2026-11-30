@@ -1,13 +1,34 @@
 <!doctype html>
-<html lang="hi">
+<html lang="hi" data-theme="light" data-animations="on">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1d4ed8" />
-    <meta name="description" content="Prepdesk — हिंदी में प्रतियोगी परीक्षाओं की तैयारी।" />
+    <meta name="theme-color" content="#635BFF" />
+    <meta name="description" content="Prepdesk — AI-assisted competitive exam preparation and performance intelligence." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
-    <title>Prepdesk — परीक्षा की तैयारी</title>
+    <title>Prepdesk — Exam Intelligence &amp; Practice</title>
+    <script>
+      ;(function () {
+        try {
+          var theme = localStorage.getItem('prepdesk_theme')
+          var validTheme = theme === 'dark' ? 'dark' : 'light'
+          var anim = localStorage.getItem('prepdesk_animations')
+          var sysReduce =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          var effectiveAnim =
+            anim === 'on' || anim === 'reduced' || anim === 'off'
+              ? anim
+              : sysReduce
+                ? 'reduced'
+                : 'on'
+          var root = document.documentElement
+          root.setAttribute('data-theme', validTheme)
+          root.setAttribute('data-animations', effectiveAnim)
+          root.style.colorScheme = validTheme
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

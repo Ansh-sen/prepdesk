@@ -1,14 +1,16 @@
 import uuid
 from datetime import datetime
-from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
-    Numeric,
+    JSON,
     String,
     Text,
     Uuid,
@@ -31,7 +33,8 @@ class QuestionPaper(UUIDPrimaryKey, TimestampMixin, Base):
         ),
         CheckConstraint("page_count > 0", name="ck_question_papers_page_count"),
         CheckConstraint(
-            "status IN ('uploaded', 'processing', 'review_required', 'ready', 'failed', 'archived')",
+            "status IN ('uploaded', 'processing', 'needs_review', 'review_required', "
+            "'verified', 'published', 'ready', 'failed', 'archived')",
             name="ck_question_papers_status",
         ),
         Index("ix_question_papers_owner_status", "owner_user_id", "status"),
@@ -63,6 +66,14 @@ class QuestionPaper(UUIDPrimaryKey, TimestampMixin, Base):
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    file_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mime_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    exam_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    exam_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    instructions_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    marking_scheme_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    document_metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    review_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     uploaded_by: Mapped["User"] = relationship(
         back_populates="uploaded_papers",
@@ -73,8 +84,12 @@ class QuestionPaper(UUIDPrimaryKey, TimestampMixin, Base):
     processing_jobs: Mapped[list["ProcessingJob"]] = relationship(
         back_populates="paper",
         cascade="all, delete-orphan",
+        order_by="ProcessingJob.created_at.desc()",
     )
-    questions: Mapped[list["Question"]] = relationship(back_populates="paper")
+    questions: Mapped[list["Question"]] = relationship(
+        back_populates="paper",
+        order_by="Question.order_index",
+    )
     tests: Mapped[list["Test"]] = relationship(back_populates="question_paper")
 
 
@@ -82,11 +97,18 @@ class ProcessingJob(UUIDPrimaryKey, TimestampMixin, Base):
     __tablename__ = "processing_jobs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('queued', 'processing', 'review_required', 'completed', 'failed')",
+            "status IN ('queued', 'processing', 'needs_review', 'review_required', 'completed', 'failed')",
             name="ck_processing_jobs_status",
         ),
         CheckConstraint("retry_count >= 0", name="ck_processing_jobs_retry_count"),
         Index("ix_processing_jobs_status_created", "status", "created_at"),
+        Index(
+            "uq_processing_jobs_active_paper",
+            "paper_id",
+            unique=True,
+            sqlite_where=text("status IN ('queued', 'processing')"),
+            postgresql_where=text("status IN ('queued', 'processing')"),
+        ),
     )
 
     paper_id: Mapped[uuid.UUID] = mapped_column(
@@ -103,6 +125,11 @@ class ProcessingJob(UUIDPrimaryKey, TimestampMixin, Base):
     safe_error_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    current_stage: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    total_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    processed_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ocr_pages_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    stage_details_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     paper: Mapped[QuestionPaper] = relationship(back_populates="processing_jobs")
 
@@ -125,16 +152,39 @@ class Question(UUIDPrimaryKey, TimestampMixin, Base):
             name="ck_questions_verified_answer",
         ),
         CheckConstraint(
+            "(verification_status NOT IN ('verified', 'published')) OR "
             "length(trim(coalesce(question_hi, ''))) > 0 OR "
-            "length(trim(coalesce(question_en, ''))) > 0",
+            "length(trim(coalesce(question_en, ''))) > 0 OR "
+            "source_image_refs_json IS NOT NULL",
             name="ck_questions_bilingual_text",
         ),
         CheckConstraint(
-            "verified_option_number IS NULL OR verified_option_number BETWEEN 0 AND 3",
+            "verified_option_number IS NULL OR verified_option_number BETWEEN 0 AND 9",
             name="ck_questions_verified_option_range",
+        ),
+        CheckConstraint(
+            "candidate_option_number IS NULL OR candidate_option_number BETWEEN 0 AND 9",
+            name="ck_questions_candidate_option_range",
+        ),
+        CheckConstraint(
+            "language IN ('hi', 'en', 'bilingual', 'unknown')",
+            name="ck_questions_language",
+        ),
+        CheckConstraint(
+            "question_type IN ('mcq', 'passage_mcq', 'assertion_reason', 'numerical', 'unknown')",
+            name="ck_questions_type",
+        ),
+        CheckConstraint(
+            "verification_status IN ('pending_review', 'needs_review', 'verified', 'published', 'failed')",
+            name="ck_questions_verification_status",
+        ),
+        CheckConstraint(
+            "answer_source IN ('pdf_answer_key', 'inline_answer', 'explanation', 'manual', 'missing', 'ambiguous')",
+            name="ck_questions_answer_source",
         ),
         Index("ix_questions_paper_page", "paper_id", "page_start"),
         Index("ix_questions_paper_status", "paper_id", "answer_status"),
+        Index("ix_questions_paper_order", "paper_id", "order_index"),
     )
 
     paper_id: Mapped[uuid.UUID] = mapped_column(
@@ -142,17 +192,50 @@ class Question(UUIDPrimaryKey, TimestampMixin, Base):
         ForeignKey("question_papers.id", ondelete="RESTRICT"),
         nullable=False,
     )
+    order_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     source_question_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_question_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    section_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    subject_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
     page_start: Mapped[int] = mapped_column(Integer, nullable=False)
     page_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
     question_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
     question_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     explanation_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
     explanation_en: Mapped[str | None] = mapped_column(Text, nullable=True)
+    language: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unknown", server_default="unknown"
+    )
+    question_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="mcq", server_default="mcq"
+    )
+    verification_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="pending_review", server_default="pending_review"
+    )
     answer_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="unverified", server_default="unverified"
     )
     verified_option_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    candidate_option_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    candidate_answer_label: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    answer_source: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="missing", server_default="missing"
+    )
+    answer_source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    extraction_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    option_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    answer_key_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    answer_match_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ocr_used: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    warnings_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    source_image_refs_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    raw_extracted_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    passage_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    passage_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    difficulty: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    topic_metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     paper: Mapped[QuestionPaper] = relationship(back_populates="questions")
     options: Mapped[list["QuestionOption"]] = relationship(
@@ -176,7 +259,7 @@ class QuestionOption(UUIDPrimaryKey, Base):
     __tablename__ = "question_options"
     __table_args__ = (
         CheckConstraint(
-            "option_number BETWEEN 0 AND 3",
+            "option_number BETWEEN 0 AND 9",
             name="ck_question_options_number",
         ),
         CheckConstraint(
@@ -198,8 +281,10 @@ class QuestionOption(UUIDPrimaryKey, Base):
         nullable=False,
     )
     option_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    option_label: Mapped[str | None] = mapped_column(String(16), nullable=True)
     text_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
     text_en: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_text: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     question: Mapped[Question] = relationship(back_populates="options")
 
@@ -220,4 +305,3 @@ class QuestionTopic(Base):
 
     question: Mapped[Question] = relationship(back_populates="topic_links")
     topic: Mapped["Topic"] = relationship(back_populates="question_links")
-

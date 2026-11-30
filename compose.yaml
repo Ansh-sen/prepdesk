@@ -28,6 +28,8 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      STORAGE_DIR: /app/storage
+      PROCESSING_MODE: worker
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -35,6 +37,7 @@ services:
       - ./backend/alembic:/app/alembic
       - ./backend/alembic.ini:/app/alembic.ini
       - ./backend/tests:/app/tests
+      - prepdesk-storage:/app/storage
     command:
       - sh
       - -c
@@ -45,6 +48,27 @@ services:
       timeout: 5s
       retries: 6
       start_period: 15s
+
+  worker:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      STORAGE_DIR: /app/storage
+      PROCESSING_MODE: worker
+    volumes:
+      - ./backend/src:/app/src
+      - prepdesk-storage:/app/storage
+    command:
+      - python
+      - -m
+      - prepdesk.worker
 
   frontend:
     build:
@@ -75,3 +99,4 @@ services:
 
 volumes:
   prepdesk-postgres:
+  prepdesk-storage:

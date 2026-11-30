@@ -25,7 +25,7 @@ Edit `.env` and set real local values for:
 
 ## Option 1: Full Docker development (recommended)
 
-Start PostgreSQL, FastAPI backend (with automatic `alembic upgrade head`), and Vite frontend:
+Start PostgreSQL, FastAPI backend (with automatic `alembic upgrade head`), document worker (with PyMuPDF + Tesseract Hindi/English OCR), and Vite frontend:
 
 ```powershell
 docker compose up -d --build
@@ -57,6 +57,7 @@ View logs:
 
 ```powershell
 docker compose logs -f backend
+docker compose logs -f worker
 docker compose logs -f db
 docker compose logs -f frontend
 ```
@@ -80,10 +81,17 @@ Prepare and run the backend (from the repository root):
 
 ```powershell
 python -m venv backend\.venv
-backend\.venv\Scripts\python.exe -m pip install -e "backend[dev]"
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+backend\.venv\Scripts\python.exe -m pip install -e backend --no-deps
 backend\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini upgrade head
 backend\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini current
 backend\.venv\Scripts\python.exe -m uvicorn prepdesk.main:app --app-dir backend\src --reload
+```
+
+Optional separate worker process when `PROCESSING_MODE=worker` (otherwise `PROCESSING_MODE=inline` handles uploads in-process):
+
+```powershell
+backend\.venv\Scripts\python.exe -m prepdesk.worker
 ```
 
 In another terminal, start the frontend:

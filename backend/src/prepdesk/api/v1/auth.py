@@ -21,7 +21,7 @@ from prepdesk.core.security import (
     verify_password,
 )
 from prepdesk.db.session import get_db_session
-from prepdesk.models.identity import Profile, RefreshToken, Role, RoleAssignment, User
+from prepdesk.models.identity import Institution, Profile, RefreshToken, Role, RoleAssignment, User
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -67,6 +67,26 @@ def _ensure_role(session: Session, code: str) -> Role:
 
 def build_profile_payload(session: Session, user: User) -> dict:
     profile = user.profile
+    membership_rows = session.execute(
+        select(Institution.id, Institution.name, Institution.slug, Role.code)
+        .join(RoleAssignment, RoleAssignment.institution_id == Institution.id)
+        .join(Role, Role.id == RoleAssignment.role_id)
+        .where(
+            RoleAssignment.user_id == user.id,
+            RoleAssignment.is_active.is_(True),
+            Institution.is_active.is_(True),
+        )
+        .order_by(Institution.name.asc())
+    ).all()
+    institutions = [
+        {
+            "institution_id": str(row[0]),
+            "name": row[1],
+            "slug": row[2],
+            "role": str(row[3]).upper(),
+        }
+        for row in membership_rows
+    ]
     return {
         "id": str(user.id),
         "full_name": profile.display_name if profile else None,
@@ -75,6 +95,7 @@ def build_profile_payload(session: Session, user: User) -> dict:
         "target_examination": profile.target_examination if profile else None,
         "profile_picture_url": profile.profile_picture_url if profile else None,
         "roles": sorted(get_user_role_codes(session, user)),
+        "institutions": institutions,
         "created_at": user.created_at,
     }
 

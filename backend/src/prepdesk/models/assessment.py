@@ -69,6 +69,7 @@ class Test(UUIDPrimaryKey, TimestampMixin, Base):
     )
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True, server_default=text("true"))
+    exam_mode_config_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     created_by: Mapped["User"] = relationship(
         back_populates="created_tests",
@@ -121,6 +122,10 @@ class Attempt(UUIDPrimaryKey, TimestampMixin, Base):
             "deadline_at IS NULL OR deadline_at >= started_at",
             name="ck_attempts_deadline",
         ),
+        CheckConstraint(
+            "submission_reason IS NULL OR submission_reason IN ('manual', 'time_expired', 'integrity_violation', 'system_auto')",
+            name="ck_attempts_submission_reason",
+        ),
         Index("ix_attempts_user_started", "user_id", "started_at"),
         Index("ix_attempts_test_status", "test_id", "status"),
     )
@@ -153,6 +158,10 @@ class Attempt(UUIDPrimaryKey, TimestampMixin, Base):
     correct_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     wrong_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     skipped_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    practice_config_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    submission_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    evaluation_summary_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     user: Mapped["User"] = relationship(back_populates="attempts")
     test: Mapped[Test] = relationship(back_populates="attempts")
@@ -167,12 +176,12 @@ class AttemptAnswer(UUIDPrimaryKey, Base):
     __tablename__ = "attempt_answers"
     __table_args__ = (
         CheckConstraint(
-            "selected_option_number IS NULL OR selected_option_number BETWEEN 0 AND 3",
+            "selected_option_number IS NULL OR selected_option_number BETWEEN 0 AND 9",
             name="ck_attempt_answers_selected_option",
         ),
         CheckConstraint(
             "correct_option_number_snapshot IS NULL OR "
-            "correct_option_number_snapshot BETWEEN 0 AND 3",
+            "correct_option_number_snapshot BETWEEN 0 AND 9",
             name="ck_attempt_answers_correct_option",
         ),
         CheckConstraint("time_spent_ms >= 0", name="ck_attempt_answers_time"),
@@ -196,6 +205,8 @@ class AttemptAnswer(UUIDPrimaryKey, Base):
     awarded_marks: Mapped[Decimal | None] = mapped_column(Numeric(9, 2), nullable=True)
     time_spent_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_marked_for_review: Mapped[bool] = mapped_column(nullable=False, default=False, server_default=text("false"))
+    is_visited: Mapped[bool] = mapped_column(nullable=False, default=False, server_default=text("false"))
 
     attempt: Mapped[Attempt] = relationship(back_populates="answers")
     question: Mapped["Question"] = relationship(back_populates="attempt_answers")

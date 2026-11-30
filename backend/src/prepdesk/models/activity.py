@@ -30,7 +30,8 @@ class SecurityEvent(UUIDPrimaryKey, Base):
     __table_args__ = (
         CheckConstraint(
             "event_type IN ('visibility_hidden', 'window_blur', 'fullscreen_exit', "
-            "'reconnected', 'copy_attempt', 'paste_attempt')",
+            "'fullscreen_enter', 'tab_switch', 'reconnected', 'copy_attempt', "
+            "'paste_attempt', 'context_menu_attempt', 'route_leave_attempt', 'exam_started')",
             name="ck_security_events_type",
         ),
         Index("ix_security_events_attempt_time", "attempt_id", "occurred_at"),
