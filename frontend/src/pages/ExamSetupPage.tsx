@@ -50,6 +50,7 @@ export function ExamSetupPage() {
   const [allowUnkeyed, setAllowUnkeyed] = useState(false)
   const [fullscreenRequired, setFullscreenRequired] = useState(true)
   const [maxViolations, setMaxViolations] = useState('3')
+  const [includeUnverified, setIncludeUnverified] = useState(false)
   const [savingConfig, setSavingConfig] = useState(false)
 
   const [activeExam, setActiveExam] = useState<ExamConfigSummary | null>(null)
@@ -60,12 +61,14 @@ export function ExamSetupPage() {
   const openPaperConfig = useCallback((paper: AvailablePaperForExam) => {
     setSelectedPaper(paper)
     setTitle(`${paper.title} Exam`)
-    setDurationMinutes(String(Math.max(15, paper.available_questions)))
-    setQuestionCount(String(paper.available_questions))
+    const initialCount = paper.available_questions
+    setDurationMinutes(String(Math.max(15, initialCount)))
+    setQuestionCount(String(initialCount))
     setCorrectMarks(String(paper.default_correct_marks || 1))
     setWrongPenalty(String(paper.default_wrong_penalty || 0))
     setUnansweredMarks('0')
     setAllowUnkeyed(!paper.has_verified_keys)
+    setIncludeUnverified(Boolean(paper.using_unverified_questions))
     setError('')
     setModalError('')
   }, [])
@@ -141,6 +144,7 @@ export function ExamSetupPage() {
         randomize_questions: randomize,
         allow_unkeyed_questions: allowUnkeyed,
         instructions_text: selectedPaper.instructions_text,
+        include_unverified: includeUnverified,
         integrity_policy: {
           fullscreen_required: fullscreenRequired,
           max_total_violations: Math.max(1, Number(maxViolations) || 3),
@@ -333,11 +337,15 @@ export function ExamSetupPage() {
                         <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
                           {paper.title}
                         </p>
-                        {paper.is_partially_verified && (
+                        {paper.using_unverified_questions ? (
+                          <Badge tone="neutral">
+                            {isHi ? 'समीक्षाधीन (परीक्षा हेतु तैयार)' : 'Extracted · Draft'}
+                          </Badge>
+                        ) : paper.is_partially_verified ? (
                           <Badge tone="primary">
                             {isHi ? 'आंशिक सत्यापित' : 'Partially verified'}
                           </Badge>
-                        )}
+                        ) : null}
                         {!paper.has_verified_keys && (
                           <Badge tone="warning">
                             {isHi ? 'बिना सत्यापित कुंजी' : 'No verified keys'}
@@ -345,8 +353,11 @@ export function ExamSetupPage() {
                         )}
                       </div>
                       <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
-                        {paper.available_questions} {isHi ? 'प्रश्न' : 'questions'} ·{' '}
-                        {paper.verified_answers_count} {isHi ? 'सत्यापित उत्तर' : 'verified answer keys'}
+                        {paper.available_questions} {isHi ? 'प्रश्न' : 'questions'}
+                        {paper.total_playable_questions && paper.total_playable_questions > paper.available_questions
+                          ? ` (${paper.total_playable_questions} ${isHi ? 'कुल निकाले गए' : 'total extracted'})`
+                          : ''}{' '}
+                        · {paper.verified_answers_count} {isHi ? 'सत्यापित उत्तर' : 'verified answer keys'}
                       </p>
                     </div>
                     {!paper.institution_id ? (
@@ -454,19 +465,49 @@ export function ExamSetupPage() {
               </label>
               <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
                 {isHi
-                  ? `प्रश्न संख्या (अधिकतम ${selectedPaper.available_questions})`
-                  : `Questions (max ${selectedPaper.available_questions})`}
+                  ? `प्रश्न संख्या (अधिकतम ${includeUnverified && selectedPaper.total_playable_questions ? selectedPaper.total_playable_questions : selectedPaper.available_questions})`
+                  : `Questions (max ${includeUnverified && selectedPaper.total_playable_questions ? selectedPaper.total_playable_questions : selectedPaper.available_questions})`}
                 <input
                   required
                   type="number"
                   min={1}
-                  max={selectedPaper.available_questions}
+                  max={
+                    includeUnverified && selectedPaper.total_playable_questions
+                      ? selectedPaper.total_playable_questions
+                      : selectedPaper.available_questions
+                  }
                   value={questionCount}
                   onChange={(e) => setQuestionCount(e.target.value)}
                   className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
                 />
               </label>
             </div>
+
+            {selectedPaper.total_playable_questions &&
+              selectedPaper.total_playable_questions > selectedPaper.available_questions && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
+                  <input
+                    type="checkbox"
+                    checked={includeUnverified}
+                    onChange={(e) => {
+                      const next = e.target.checked
+                      setIncludeUnverified(next)
+                      setQuestionCount(
+                        String(
+                          next
+                            ? selectedPaper.total_playable_questions ?? selectedPaper.available_questions
+                            : selectedPaper.available_questions,
+                        ),
+                      )
+                    }}
+                  />
+                  <span>
+                    {isHi
+                      ? `सभी अनसत्यापित निकाले गए प्रश्न भी शामिल करें (कुल ${selectedPaper.total_playable_questions})`
+                      : `Include all extracted unverified questions as well (${selectedPaper.total_playable_questions} total)`}
+                  </span>
+                </label>
+              )}
 
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>

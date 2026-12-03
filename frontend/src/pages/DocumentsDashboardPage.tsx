@@ -275,7 +275,10 @@ export function DocumentsDashboardPage({
               type="file"
               accept="application/pdf,.pdf"
               className="hidden"
-              onChange={(e) => acceptFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                acceptFile(e.target.files?.[0] ?? null)
+                e.currentTarget.value = ''
+              }}
             />
             {selectedFile ? (
               <div className="space-y-1">
@@ -461,6 +464,26 @@ export function DocumentsDashboardPage({
                           ? 'समीक्षा करें'
                           : 'Review'}
                     </Link>
+                    {workspace === 'student' &&
+                      !['uploaded', 'processing', 'queued', 'failed', 'archived'].includes(
+                        doc.latest_job?.status || doc.status,
+                      ) &&
+                      doc.questions_count > 0 && (
+                        <>
+                          <Link
+                            to={`/student/practice?paperId=${doc.id}`}
+                            className="pd-btn pd-btn-secondary px-3 py-1.5 text-xs"
+                          >
+                            {isHi ? 'अभ्यास' : 'Practice'}
+                          </Link>
+                          <Link
+                            to={`/student/exams/paper/${doc.id}`}
+                            className="pd-btn pd-btn-subtle px-3 py-1.5 text-xs"
+                          >
+                            {isHi ? 'परीक्षा' : 'Exam'}
+                          </Link>
+                        </>
+                      )}
                     {doc.status === 'failed' && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => handleRetry(doc.id)}>
                         {isHi ? 'पुनः प्रयास' : 'Retry'}

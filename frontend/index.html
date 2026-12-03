@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi" data-theme="light" data-animations="on">
+<html lang="hi" data-theme="light" data-theme-mode="light" data-animations="on">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,8 +11,11 @@
     <script>
       ;(function () {
         try {
-          var theme = localStorage.getItem('prepdesk_theme')
-          var validTheme = theme === 'dark' ? 'dark' : 'light'
+          var themePref = localStorage.getItem('prepdesk_theme')
+          var mode = themePref === 'dark' || themePref === 'light' || themePref === 'system' ? themePref : 'light'
+          var sysDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          var validTheme = mode === 'system' ? (sysDark ? 'dark' : 'light') : mode
           var anim = localStorage.getItem('prepdesk_animations')
           var sysReduce =
             window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -24,6 +27,7 @@
                 : 'on'
           var root = document.documentElement
           root.setAttribute('data-theme', validTheme)
+          root.setAttribute('data-theme-mode', mode)
           root.setAttribute('data-animations', effectiveAnim)
           root.style.colorScheme = validTheme
         } catch (e) {}

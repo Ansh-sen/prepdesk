@@ -222,6 +222,7 @@ class BulkVerifyQuestionsRequest(BaseModel):
 class StartPracticeSessionRequest(BaseModel):
     question_count: int | None = Field(default=None, ge=1, le=5000)
     selection_mode: str = "original"
+    include_unverified: bool = False
 
     @field_validator("selection_mode")
     @classmethod
@@ -325,6 +326,7 @@ class ExamConfigCreateRequest(BaseModel):
     available_from: datetime | None = None
     available_until: datetime | None = None
     integrity_policy: IntegrityPolicyConfig = Field(default_factory=IntegrityPolicyConfig)
+    include_unverified: bool = False
 
 
 class SaveExamAnswerRequest(BaseModel):

@@ -517,6 +517,7 @@ def list_available_exams(
         eligible = _get_eligible_questions(session, p)
         if not eligible:
             continue
+        playable_all = _get_eligible_questions(session, p, include_unverified=True)
         verified_keys = sum(1 for q in eligible if q.answer_status == "verified" and q.verified_option_number is not None)
         scheme = p.marking_scheme_json or {}
         paper_items.append(
@@ -529,6 +530,10 @@ def list_available_exams(
                 "status": p.status,
                 "is_partially_verified": p.status not in {"published", "verified", "ready"},
                 "available_questions": len(eligible),
+                "total_playable_questions": len(playable_all),
+                "using_unverified_questions": any(
+                    q.verification_status not in {"verified", "published"} for q in eligible
+                ),
                 "verified_answers_count": verified_keys,
                 "has_verified_keys": verified_keys > 0,
                 "default_correct_marks": float(scheme.get("correct_marks") or 1.0),
@@ -570,7 +575,7 @@ def create_student_exam_config(
             detail="Students can configure personal exams only for their own papers.",
         )
 
-    eligible = _get_eligible_questions(session, paper)
+    eligible = _get_eligible_questions(session, paper, include_unverified=payload.include_unverified)
     test = build_test_config_dict(
         paper=paper,
         eligible_questions=eligible,

@@ -6,7 +6,9 @@ export type PracticeEligibility = {
   paper_status: string
   is_eligible: boolean
   total_paper_questions: number
+  total_playable_questions?: number
   available_questions: number
+  using_unverified_questions?: boolean
   verified_answers_count: number
   has_attempt_history: boolean
   unattempted_count: number
@@ -107,9 +109,13 @@ export type SavePracticeAnswerResponse = {
   explanation_en: string | null
 }
 
-export async function getPracticeEligibility(paperId: string): Promise<PracticeEligibility> {
+export async function getPracticeEligibility(
+  paperId: string,
+  includeUnverified = false,
+): Promise<PracticeEligibility> {
+  const suffix = includeUnverified ? '?include_unverified=true' : ''
   return apiJson<PracticeEligibility>(
-    `/api/v1/practice/papers/${paperId}/eligibility`,
+    `/api/v1/practice/papers/${paperId}/eligibility${suffix}`,
     {},
     'Unable to load practice options.',
   )
@@ -117,7 +123,11 @@ export async function getPracticeEligibility(paperId: string): Promise<PracticeE
 
 export async function startPracticeSession(
   paperId: string,
-  payload: { question_count?: number | null; selection_mode: 'original' | 'random' | 'unattempted' | 'incorrect' },
+  payload: {
+    question_count?: number | null
+    selection_mode: 'original' | 'random' | 'unattempted' | 'incorrect'
+    include_unverified?: boolean
+  },
 ): Promise<PracticeSessionDetail> {
   return apiJson<PracticeSessionDetail>(
     `/api/v1/practice/papers/${paperId}/sessions`,

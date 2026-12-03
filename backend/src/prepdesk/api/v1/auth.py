@@ -109,7 +109,7 @@ def set_session_cookies(response: Response, refresh_token: str) -> str:
         refresh_token,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="strict",
+        samesite="lax",
         max_age=max_age,
         path="/api/v1/auth",
     )
@@ -118,7 +118,7 @@ def set_session_cookies(response: Response, refresh_token: str) -> str:
         csrf_token,
         httponly=False,
         secure=settings.csrf_cookie_secure,
-        samesite="strict",
+        samesite="lax",
         max_age=max_age,
         path="/",
     )
@@ -132,14 +132,14 @@ def clear_session_cookies(response: Response) -> None:
         path="/api/v1/auth",
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="strict",
+        samesite="lax",
     )
     response.delete_cookie(
         CSRF_COOKIE,
         path="/",
         httponly=False,
         secure=settings.csrf_cookie_secure,
-        samesite="strict",
+        samesite="lax",
     )
 
 

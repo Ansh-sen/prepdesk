@@ -445,3 +445,240 @@ a {
   opacity: 1;
   visibility: visible;
 }
+
+/* ============================================================================
+ * Unified Full-Screen Profile & Settings Glassmorphism Experience (V2)
+ * ============================================================================ */
+
+:root,
+[data-theme="light"] {
+  --pd-glass-backdrop: rgba(247, 248, 252, 0.90);
+  --pd-glass-surface: rgba(255, 255, 255, 0.88);
+  --pd-glass-surface-2: rgba(241, 243, 250, 0.80);
+  --pd-glass-border: rgba(229, 231, 240, 0.94);
+  --pd-glass-highlight: rgba(255, 255, 255, 0.96);
+  --pd-glass-shadow: 0 12px 32px -12px rgba(23, 32, 51, 0.08), 0 2px 6px -1px rgba(23, 32, 51, 0.04);
+  --pd-glass-shadow-hover: 0 18px 40px -14px rgba(99, 91, 255, 0.14), 0 4px 12px -4px rgba(23, 32, 51, 0.06);
+  --pd-glass-aura-1: rgba(99, 91, 255, 0.065);
+  --pd-glass-aura-2: rgba(139, 92, 246, 0.045);
+  --pd-glass-select-bg: rgba(99, 91, 255, 0.075);
+  --pd-glass-select-border: #635BFF;
+  --pd-hero-tint-1: rgba(99, 91, 255, 0.09);
+  --pd-hero-tint-2: rgba(139, 92, 246, 0.05);
+  --pd-avatar-glow: 0 16px 36px -12px rgba(99, 91, 255, 0.24), 0 0 0 1px rgba(99, 91, 255, 0.14);
+}
+
+[data-theme="dark"] {
+  --pd-glass-backdrop: rgba(11, 18, 32, 0.92);
+  --pd-glass-surface: rgba(21, 31, 50, 0.84);
+  --pd-glass-surface-2: rgba(27, 41, 64, 0.78);
+  --pd-glass-border: rgba(43, 57, 80, 0.96);
+  --pd-glass-highlight: rgba(129, 140, 248, 0.14);
+  --pd-glass-shadow: 0 20px 48px -16px rgba(2, 6, 23, 0.72), 0 2px 10px -2px rgba(2, 6, 23, 0.42), inset 0 0 0 1px rgba(129, 140, 248, 0.06);
+  --pd-glass-shadow-hover: 0 24px 54px -16px rgba(2, 6, 23, 0.82), 0 0 0 1px rgba(129, 140, 248, 0.26);
+  --pd-glass-aura-1: rgba(129, 140, 248, 0.085);
+  --pd-glass-aura-2: rgba(56, 189, 248, 0.055);
+  --pd-glass-select-bg: rgba(129, 140, 248, 0.13);
+  --pd-glass-select-border: #818CF8;
+  --pd-hero-tint-1: rgba(129, 140, 248, 0.14);
+  --pd-hero-tint-2: rgba(56, 189, 248, 0.08);
+  --pd-avatar-glow: 0 18px 40px -12px rgba(129, 140, 248, 0.32), 0 0 0 1px rgba(129, 140, 248, 0.24);
+}
+
+.pd-glass-canvas {
+  background-color: var(--pd-glass-backdrop);
+  background-image:
+    radial-gradient(640px circle at 12% 8%, var(--pd-glass-aura-1), transparent 62%),
+    radial-gradient(560px circle at 88% 88%, var(--pd-glass-aura-2), transparent 60%);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.pd-glass-topbar {
+  background-color: var(--pd-glass-surface);
+  border-bottom: 1px solid var(--pd-glass-border);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+.pd-glass-card {
+  background-color: var(--pd-glass-surface);
+  border: 1px solid var(--pd-glass-border);
+  border-radius: 20px;
+  box-shadow: var(--pd-glass-shadow), inset 0 1px 0 var(--pd-glass-highlight);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+.pd-glass-dock {
+  background-color: var(--pd-glass-surface);
+  border: 1px solid var(--pd-glass-border);
+  border-radius: 18px;
+  box-shadow: var(--pd-glass-shadow), inset 0 1px 0 var(--pd-glass-highlight);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.pd-profile-hero-card {
+  background-color: var(--pd-glass-surface);
+  border: 1px solid var(--pd-glass-border);
+  border-radius: 24px;
+  box-shadow: var(--pd-glass-shadow), inset 0 1px 0 var(--pd-glass-highlight);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  overflow: hidden;
+}
+
+.pd-profile-hero-banner {
+  background: linear-gradient(145deg, var(--pd-hero-tint-1) 0%, var(--pd-hero-tint-2) 65%, transparent 100%);
+  border-bottom: 1px solid var(--pd-glass-border);
+}
+
+.pd-glass-card-subtle {
+  background-color: var(--pd-glass-surface-2);
+  border: 1px solid var(--pd-glass-border);
+  border-radius: 14px;
+}
+
+.pd-setting-card {
+  background-color: var(--pd-glass-surface);
+  border: 1px solid var(--pd-glass-border);
+  border-radius: 20px;
+  box-shadow: var(--pd-glass-shadow), inset 0 1px 0 var(--pd-glass-highlight);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+.pd-avatar-pedestal {
+  background-color: var(--pd-glass-surface);
+  border: 1px solid var(--pd-glass-border);
+  border-radius: 28px;
+  box-shadow: var(--pd-avatar-glow), inset 0 1px 0 var(--pd-glass-highlight);
+}
+
+[data-animations="on"] .pd-avatar-pedestal,
+[data-animations="on"] .pd-setting-card,
+[data-animations="on"] .pd-choice-card {
+  transition:
+    transform 200ms var(--pd-ease),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+[data-animations="on"] .pd-avatar-pedestal:hover {
+  transform: translateY(-2px);
+  border-color: var(--pd-primary);
+  box-shadow: var(--pd-glass-shadow-hover);
+}
+
+[data-animations="on"] .pd-choice-card:hover {
+  transform: translateY(-1.5px);
+  border-color: var(--pd-primary-soft-border);
+  box-shadow: var(--pd-shadow-sm);
+}
+
+[data-animations="reduced"] .pd-avatar-pedestal,
+[data-animations="reduced"] .pd-setting-card,
+[data-animations="reduced"] .pd-choice-card {
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.pd-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pd-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@supports not (backdrop-filter: blur(4px)) {
+  .pd-glass-canvas {
+    background-color: var(--pd-bg);
+  }
+  .pd-glass-topbar,
+  .pd-glass-dock,
+  .pd-glass-card,
+  .pd-setting-card,
+  .pd-profile-hero-card {
+    background-color: var(--pd-surface);
+  }
+  .pd-glass-card-subtle {
+    background-color: var(--pd-surface-2);
+  }
+}
+
+.pd-avatar-interactive {
+  transition: transform 200ms var(--pd-ease), box-shadow 200ms ease, border-color 180ms ease;
+}
+
+[data-animations="on"] .pd-avatar-interactive:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: var(--pd-shadow-sm);
+}
+
+[data-animations="reduced"] .pd-avatar-interactive {
+  transition: border-color 120ms ease, opacity 120ms ease;
+}
+
+@keyframes pdPanelSwitch {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-animations="on"] .pd-panel-switch {
+  animation: pdPanelSwitch 210ms var(--pd-ease) both;
+}
+
+[data-animations="reduced"] .pd-panel-switch {
+  animation: pdFadeOnly 120ms ease both;
+}
+
+@keyframes pdProfileIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pdProfileOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+
+[data-animations="on"] .pd-profile-enter {
+  animation: pdProfileIn 240ms var(--pd-ease) both;
+}
+
+[data-animations="reduced"] .pd-profile-enter {
+  animation: pdFadeOnly 130ms ease both;
+}
+
+[data-animations="on"] .pd-profile-exit {
+  animation: pdProfileOut 170ms ease both;
+  pointer-events: none;
+}
+
+[data-animations="reduced"] .pd-profile-exit {
+  opacity: 0;
+  transition: opacity 110ms ease;
+  pointer-events: none;
+}
+

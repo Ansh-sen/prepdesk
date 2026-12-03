@@ -6,6 +6,7 @@ import {
   bulkVerifyQuestions,
   classifyPaperTopics,
   completeDocumentReview,
+  fetchPdfObjectUrl,
   getDocument,
   getProcessingStatus,
   listDocumentQuestions,
@@ -32,6 +33,7 @@ import {
   Card,
   EmptyState,
   LoadingState,
+  ModalShell,
   StatCard,
 } from '../components/ui/Primitives.tsx'
 
@@ -636,6 +638,16 @@ export function DocumentDetailPage({
   workspace?: 'student' | 'institute'
 } = {}) {
   const { documentId = '' } = useParams()
+  return <DocumentDetailPageInner key={documentId} documentId={documentId} workspace={workspace} />
+}
+
+function DocumentDetailPageInner({
+  documentId,
+  workspace,
+}: {
+  documentId: string
+  workspace: 'student' | 'institute'
+}) {
   const { language, user } = useAuth()
   const isHi = language === 'hi'
 
@@ -664,6 +676,31 @@ export function DocumentDetailPage({
   const [examDurationMin, setExamDurationMin] = useState('60')
   const [examSaving, setExamSaving] = useState(false)
   const [classifyingTopics, setClassifyingTopics] = useState(false)
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null)
+  const [loadingPdf, setLoadingPdf] = useState(false)
+
+  useEffect(() => {
+    return () => {
+      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl)
+    }
+  }, [pdfPreviewUrl])
+
+  async function handleOpenOriginalPdf() {
+    if (!documentId || loadingPdf) return
+    setLoadingPdf(true)
+    setError('')
+    try {
+      const nextUrl = await fetchPdfObjectUrl(documentId, apiPrefix, institutionId)
+      setPdfPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return nextUrl
+      })
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : 'Unable to load original PDF.')
+    } finally {
+      setLoadingPdf(false)
+    }
+  }
 
   const loadFullData = useCallback(async () => {
     if (!documentId) return
@@ -959,9 +996,7 @@ export function DocumentDetailPage({
   const keyEntries = doc.metadata?.answer_key_entries ?? []
   const hasAnyKeyInfo =
     keyEntries.length > 0 || questions.some((q) => q.candidate_option_number != null || q.verified_option_number != null)
-  const verifiedOrReady =
-    ['published', 'verified', 'ready'].includes(doc.status) ||
-    questions.some((q) => q.verification_status === 'verified' || q.verification_status === 'published')
+  const playableQuestionsCount = questions.filter((q) => q.options.length >= 2).length
 
   return (
     <section className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
@@ -994,6 +1029,9 @@ export function DocumentDetailPage({
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={handleOpenOriginalPdf} disabled={loadingPdf}>
+              {loadingPdf ? (isHi ? 'PDF खुल रहा है...' : 'Opening PDF...') : isHi ? 'मूल PDF देखें' : 'View PDF'}
+            </Button>
             <Button type="button" variant="secondary" size="sm" onClick={handleRetry} disabled={isRunning}>
               {isHi ? 'पुनः प्रोसेस करें' : 'Re-run extraction'}
             </Button>
@@ -1016,7 +1054,7 @@ export function DocumentDetailPage({
                 )}
               </>
             )}
-            {workspace === 'student' && !isRunning && questions.length > 0 && verifiedOrReady && (
+            {workspace === 'student' && !isRunning && playableQuestionsCount > 0 && (
               <>
                 <Button type="button" size="sm" onClick={() => setShowPracticeModal(true)}>
                   {isHi ? 'अभ्यास शुरू करें / Start Practice' : 'Start Practice'}
@@ -1430,6 +1468,64 @@ export function DocumentDetailPage({
           onClose={() => setShowPracticeModal(false)}
         />
       )}
+
+      <ModalShell
+        open={Boolean(pdfPreviewUrl)}
+        onClose={() => {
+          setPdfPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev)
+            return null
+          })
+        }}
+        maxWidth="max-w-4xl"
+        labelledBy="original-pdf-title"
+      >
+        {pdfPreviewUrl && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="original-pdf-title" className="truncate text-base font-bold" style={{ color: 'var(--pd-text)' }}>
+                {doc.original_filename}
+              </h2>
+              <div className="flex items-center gap-2">
+                <a
+                  href={pdfPreviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pd-btn pd-btn-secondary px-3 py-1.5 text-xs"
+                >
+                  {isHi ? 'नए टैब में खोलें' : 'Open in new tab'}
+                </a>
+                <a
+                  href={pdfPreviewUrl}
+                  download={doc.original_filename}
+                  className="pd-btn pd-btn-subtle px-3 py-1.5 text-xs"
+                >
+                  {isHi ? 'डाउनलोड' : 'Download'}
+                </a>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setPdfPreviewUrl((prev) => {
+                      if (prev) URL.revokeObjectURL(prev)
+                      return null
+                    })
+                  }}
+                >
+                  {isHi ? 'बंद करें' : 'Close'}
+                </Button>
+              </div>
+            </div>
+            <iframe
+              src={pdfPreviewUrl}
+              title={doc.original_filename}
+              className="h-[72vh] w-full rounded-lg border"
+              style={{ borderColor: 'var(--pd-border)', backgroundColor: '#fff' }}
+            />
+          </div>
+        )}
+      </ModalShell>
     </section>
   )
 }

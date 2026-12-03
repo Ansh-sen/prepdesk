@@ -27,6 +27,7 @@ from prepdesk.api.v1.documents import (
     delete_paper_record_impl,
     list_paper_questions_impl,
     read_paper_asset_bytes,
+    read_paper_pdf_bytes,
     retry_paper_processing_impl,
     update_paper_answer_key_impl,
     update_paper_question_impl,
@@ -364,6 +365,17 @@ def get_institute_asset(
 ):
     paper = _get_institute_paper(session, user, document_id, x_institution_id)
     return read_paper_asset_bytes(paper, asset_id)
+
+
+@router.get("/documents/{document_id}/file")
+def get_institute_file(
+    document_id: str,
+    x_institution_id: str | None = Header(default=None, alias="X-Institution-Id"),
+    user: User = Depends(require_roles(*INSTITUTE_STAFF_ROLES)),
+    session: Session = Depends(get_db_session),
+):
+    paper = _get_institute_paper(session, user, document_id, x_institution_id)
+    return read_paper_pdf_bytes(paper)
 
 
 @router.post("/documents/{document_id}/classify-topics")

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { UiPreferencesContext } from './context.ts'
-import type { AnimationPreference, ThemePreference } from './context.ts'
+import type { AnimationPreference, ResolvedTheme, ThemePreference } from './context.ts'
 
 const THEME_STORAGE_KEY = 'prepdesk_theme'
 const ANIMATION_STORAGE_KEY = 'prepdesk_animations'
@@ -9,7 +9,10 @@ const ANIMATION_STORAGE_KEY = 'prepdesk_animations'
 function readStoredTheme(): ThemePreference {
   try {
     const val = window.localStorage.getItem(THEME_STORAGE_KEY)
-    return val === 'dark' ? 'dark' : 'light'
+    if (val === 'dark' || val === 'light' || val === 'system') {
+      return val
+    }
+    return 'light'
   } catch {
     return 'light'
   }
@@ -27,6 +30,13 @@ function readStoredAnimation(): AnimationPreference | null {
   }
 }
 
+function detectOsDarkTheme(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 function detectOsReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false
@@ -35,11 +45,15 @@ function detectOsReducedMotion(): boolean {
 }
 
 export function UiPreferencesProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme)
+  const [themePreference, setThemeState] = useState<ThemePreference>(readStoredTheme)
+  const [osPrefersDark, setOsPrefersDark] = useState<boolean>(detectOsDarkTheme)
   const [storedAnimationPreference, setStoredAnimationState] = useState<AnimationPreference | null>(
     readStoredAnimation,
   )
   const [osPrefersReducedMotion, setOsPrefersReducedMotion] = useState<boolean>(detectOsReducedMotion)
+
+  const resolvedTheme: ResolvedTheme =
+    themePreference === 'system' ? (osPrefersDark ? 'dark' : 'light') : themePreference
 
   const effectiveAnimation: AnimationPreference =
     storedAnimationPreference ?? (osPrefersReducedMotion ? 'reduced' : 'on')
@@ -47,23 +61,28 @@ export function UiPreferencesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = (event: MediaQueryListEvent) => {
-      setOsPrefersReducedMotion(event.matches)
+    const darkMq = window.matchMedia('(prefers-color-scheme: dark)')
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onDarkChange = (event: MediaQueryListEvent) => setOsPrefersDark(event.matches)
+    const onMotionChange = (event: MediaQueryListEvent) => setOsPrefersReducedMotion(event.matches)
+    darkMq.addEventListener('change', onDarkChange)
+    motionMq.addEventListener('change', onMotionChange)
+    return () => {
+      darkMq.removeEventListener('change', onDarkChange)
+      motionMq.removeEventListener('change', onMotionChange)
     }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
   }, [])
 
   useEffect(() => {
     const root = document.documentElement
-    root.setAttribute('data-theme', theme)
-    root.style.colorScheme = theme
+    root.setAttribute('data-theme', resolvedTheme)
+    root.setAttribute('data-theme-mode', themePreference)
+    root.style.colorScheme = resolvedTheme
     const metaTheme = document.querySelector('meta[name="theme-color"]')
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0B1220' : '#635BFF')
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0B1220' : '#635BFF')
     }
-  }, [theme])
+  }, [resolvedTheme, themePreference])
 
   useEffect(() => {
     const root = document.documentElement
@@ -81,8 +100,8 @@ export function UiPreferencesProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toggleTheme = useCallback(() => {
-    setTheme(theme === 'light' ? 'dark' : 'light')
-  }, [theme, setTheme])
+    setTheme(resolvedTheme === 'light' ? 'dark' : 'light')
+  }, [resolvedTheme, setTheme])
 
   const setAnimationPreference = useCallback((mode: AnimationPreference) => {
     setStoredAnimationState(mode)
@@ -105,7 +124,9 @@ export function UiPreferencesProvider({ children }: { children: ReactNode }) {
   return (
     <UiPreferencesContext.Provider
       value={{
-        theme,
+        theme: resolvedTheme,
+        themePreference,
+        osPrefersDark,
         setTheme,
         toggleTheme,
         storedAnimationPreference,

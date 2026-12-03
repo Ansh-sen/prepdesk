@@ -49,7 +49,20 @@ def _get_accessible_paper(session: Session, user: User, document_id: str) -> Que
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paper not found.")
 
 
-def _get_eligible_questions(session: Session, paper: QuestionPaper) -> list[Question]:
+def _has_playable_stem(q: Question) -> bool:
+    return bool(
+        (q.question_hi or "").strip()
+        or (q.question_en or "").strip()
+        or q.source_image_refs_json
+    )
+
+
+def _get_eligible_questions(
+    session: Session,
+    paper: QuestionPaper,
+    *,
+    include_unverified: bool = False,
+) -> list[Question]:
     all_questions = session.scalars(
         select(Question)
         .where(Question.paper_id == paper.id)
@@ -58,7 +71,13 @@ def _get_eligible_questions(session: Session, paper: QuestionPaper) -> list[Ques
     ).all()
     if paper.status in {"published", "verified", "ready"}:
         return [q for q in all_questions if len(q.options) >= 2]
-    return [q for q in all_questions if q.verification_status in {"verified", "published"} and len(q.options) >= 2]
+    playable = [q for q in all_questions if len(q.options) >= 2 and _has_playable_stem(q)]
+    if include_unverified:
+        return playable
+    verified = [q for q in playable if q.verification_status in {"verified", "published"}]
+    if verified:
+        return verified
+    return playable
 
 
 def _compute_user_history(
@@ -89,6 +108,7 @@ def _compute_user_history(
 @router.get("/papers/{document_id}/eligibility")
 def get_practice_eligibility(
     document_id: str,
+    include_unverified: bool = Query(default=False),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_db_session),
 ):
@@ -96,7 +116,8 @@ def get_practice_eligibility(
     all_questions_count = (
         session.query(Question).filter(Question.paper_id == paper.id).count()
     )
-    eligible = _get_eligible_questions(session, paper)
+    eligible = _get_eligible_questions(session, paper, include_unverified=include_unverified)
+    playable_all = _get_eligible_questions(session, paper, include_unverified=True)
     attempted_ids, incorrect_ids, has_history = _compute_user_history(session, user.id, paper.id)
     unattempted_count = sum(1 for q in eligible if q.id not in attempted_ids)
     incorrect_count = sum(1 for q in eligible if q.id in incorrect_ids)
@@ -109,7 +130,9 @@ def get_practice_eligibility(
         "paper_status": paper.status,
         "is_eligible": is_eligible,
         "total_paper_questions": all_questions_count,
+        "total_playable_questions": len(playable_all),
         "available_questions": len(eligible),
+        "using_unverified_questions": any(q.verification_status not in {"verified", "published"} for q in eligible),
         "verified_answers_count": verified_answers_count,
         "has_attempt_history": has_history,
         "unattempted_count": unattempted_count,
@@ -131,7 +154,7 @@ def start_practice_session(
             detail="Document processing or review must finish before practicing.",
         )
 
-    eligible = _get_eligible_questions(session, paper)
+    eligible = _get_eligible_questions(session, paper, include_unverified=payload.include_unverified)
     if not eligible:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

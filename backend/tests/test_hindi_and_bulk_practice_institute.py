@@ -634,3 +634,104 @@ async def test_student_vs_institute_separation_and_cross_tenant_isolation(client
             json={"question_paper_id": inst_doc_id, "title": "Alpha Weekly Physics Test", "duration_minutes": 30},
         )
         assert exam.status_code == 201 and exam.json()["questions_count"] == 1
+
+
+@pytest.mark.anyio
+async def test_hindi_ocr_parser_fixes_draft_practice_exam_and_lan_cors(client, engine, isolated_storage) -> None:
+    from prepdesk.documents.pdf_extractor import analyze_hindi_text_quality
+    from prepdesk.documents.types import DocumentStructure, ExtractedPage
+
+    # 1. Ordinary English semicolons must NOT trigger legacy KrutiDev collisions
+    semicolon_q = analyze_hindi_text_quality(
+        "424. In which year; Sanjay Gandhi project started? In which inscription; Gond dynasty?",
+        [],
+    )
+    assert semicolon_q["legacy_signature_hits"] == 0
+
+    # 2. Glued (b), OCR (४)/(७)/(०)/(१), and math/year lines do NOT corrupt MCQ extraction
+    ocr_page = ExtractedPage(
+        page_number=1,
+        width=595,
+        height=842,
+        raw_text="",
+        text=(
+            "1. राज्य का सबसे बड़ा औद्योगिक केन्द्र है-\n"
+            "(a) पीथमपुर / Pithampur(b) देवास\n"
+            "(०) खण्डवा (१) धार\n"
+            "2.\n5% हल\n"
+            "2018. में प्रमुख परियोजना प्रारंभ हुई।\n"
+            "2. ठाकुर रणमत सिंह ने संघर्ष कहाँ किया?\n"
+            "(४) सागर / Sagar  (७) रीवा / Rewa  (०) पन्ना / Panna  (१) सीधी / Sidhi\n"
+            "उत्तर (७) — रीवा।"
+        ),
+        ocr_used=True,
+        extraction_method="ocr_legacy_hindi_span_override",
+    )
+    qs = QuestionExtractionEngine().extract([ocr_page], DocumentStructure())
+    assert len(qs) == 2
+    assert len(qs[0].options) == 4
+    assert qs[0].options[1].text.startswith("देवास")
+    assert len(qs[1].options) == 4
+    assert qs[1].inline_answer_index == 1  # (७) -> b
+
+    # 3. Newly uploaded needs_review paper with 0 verified questions MUST expose Practice, Exam & PDF file access
+    pdf_bytes = _build_unicode_pdf(
+        [
+            [
+                "Draft Practice & Exam Paper",
+                "1. Capital of Madhya Pradesh?",
+                "(A) Indore  (B) Bhopal  (C) Jabalpur  (D) Gwalior",
+                "2. Narmada originates from?",
+                "(A) Amarkantak  (B) Pachmarhi  (C) Ujjain  (D) Betul",
+            ]
+        ]
+    )
+    async with client:
+        # Verify LAN IP CORS origin succeeds
+        preflight = await client.options(
+            "/api/v1/documents",
+            headers={
+                "Origin": "http://192.168.1.45:5173",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers.get("access-control-allow-origin") == "http://192.168.1.45:5173"
+
+        headers = await _register_and_auth(client, "draft_ready@example.com", "Draft Student")
+        up = await client.post(
+            "/api/v1/documents/upload",
+            headers=headers,
+            files={"file": ("draft_ready.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert up.status_code == 201
+        doc_id = up.json()["id"]
+        detail = await client.get(f"/api/v1/documents/{doc_id}", headers=headers)
+        assert detail.status_code == 200
+        assert detail.json()["status"] == "needs_review"
+
+        # Original PDF file endpoint serves valid PDF
+        pdf_resp = await client.get(f"/api/v1/documents/{doc_id}/file", headers=headers)
+        assert pdf_resp.status_code == 200
+        assert pdf_resp.headers["content-type"] == "application/pdf"
+        assert pdf_resp.content.startswith(b"%PDF")
+
+        # Practice eligibility and session launch work immediately without manual verification click-through
+        elig = await client.get(f"/api/v1/practice/papers/{doc_id}/eligibility", headers=headers)
+        assert elig.status_code == 200
+        assert elig.json()["is_eligible"] is True
+        assert elig.json()["available_questions"] == 2
+
+        prac = await client.post(
+            f"/api/v1/practice/papers/{doc_id}/sessions",
+            headers=headers,
+            json={"question_count": 2, "selection_mode": "original"},
+        )
+        assert prac.status_code == 201
+        assert prac.json()["selected_count"] == 2
+
+        # Exam Mode /available lists this paper immediately too
+        avail = await client.get("/api/v1/exams/available", headers=headers)
+        assert avail.status_code == 200
+        paper_ids = [p["paper_id"] for p in avail.json()["papers"]]
+        assert doc_id in paper_ids

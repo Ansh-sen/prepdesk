@@ -50,7 +50,7 @@ _LEGACY_TOKEN_RE = re.compile(
 )
 _LEGACY_EXT_CHARS = set("ÒÁÙ¨©¼½«~`")
 _LEGACY_COLLISION_RE = re.compile(
-    r"(?:https?://\S+)|([A-Za-z][\\~;^&>\[\]{}¨©ÙÒÁ¼½«][A-Za-z]|[ÒÁÙ¨©¼½«][A-Za-z]{2,}|[A-Za-z]{2,}[\\~;`])"
+    r"(?:https?://\S+)|([A-Za-z][\\~;`^&>\[\]{}¨©ÙÒÁ¼½«][A-Za-z]|[ÒÁÙ¨©¼½«][A-Za-z]{2,}|[A-Za-z]{2,}[\\~`])"
 )
 
 
@@ -251,26 +251,54 @@ def _preprocess_ocr_image(image: Image.Image) -> Image.Image:
     return ImageOps.autocontrast(gray)
 
 
+def _run_ocr_with_fallbacks(image: Image.Image, languages: str, *, config: str = "") -> tuple[str, list[str]]:
+    """Run Tesseract with progressive language fallback (configured -> hin -> eng)."""
+    warnings: list[str] = []
+    candidates: list[str] = [languages]
+    if "+" in languages:
+        parts = [p.strip() for p in languages.split("+") if p.strip()]
+        if "hin" in parts and "hin" not in candidates:
+            candidates.append("hin")
+        if "eng" in parts and "eng" not in candidates:
+            candidates.append("eng")
+    elif languages != "eng":
+        candidates.append("eng")
+
+    last_error: Exception | None = None
+    for idx, lang in enumerate(candidates):
+        try:
+            text = pytesseract.image_to_string(image, lang=lang, config=config).strip()
+            if idx > 0:
+                if lang == "eng":
+                    warnings.append("ocr_fallback_english_only")
+                elif lang == "hin":
+                    warnings.append("ocr_fallback_hindi_only")
+            return text, warnings
+        except pytesseract.TesseractNotFoundError:
+            raise
+        except pytesseract.TesseractError as error:
+            last_error = error
+            continue
+
+    if last_error is not None:
+        raise last_error
+    return "", warnings
+
+
 def _run_ocr_on_page(page: pymupdf.Page, dpi: int, languages: str) -> tuple[str, bool, list[str]]:
     warnings: list[str] = []
     pix = page.get_pixmap(dpi=dpi, alpha=False)
-    image = Image.open(io.BytesIO(pix.tobytes("png")))
+    image = _preprocess_ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))))
     try:
-        ocr_text = pytesseract.image_to_string(image, lang=languages)
-        return ocr_text.strip(), True, warnings
+        ocr_text, lang_warnings = _run_ocr_with_fallbacks(image, languages)
+        warnings.extend(w for w in lang_warnings if w not in warnings)
+        return ocr_text, True, warnings
     except pytesseract.TesseractNotFoundError:
         logger.warning("Tesseract binary not found while OCRing page %s.", page.number + 1)
         warnings.append("ocr_engine_unavailable")
         return "", False, warnings
     except pytesseract.TesseractError as error:
         logger.warning("Tesseract OCR failed on page %s with %s: %s", page.number + 1, languages, error)
-        if "+" in languages:
-            try:
-                ocr_text = pytesseract.image_to_string(image, lang="eng")
-                warnings.append("ocr_fallback_english_only")
-                return ocr_text.strip(), True, warnings
-            except Exception:
-                pass
         warnings.append("ocr_failed")
         return "", False, warnings
 
@@ -293,7 +321,10 @@ def _run_column_aware_ocr(
         pix = page.get_pixmap(clip=col_rect, dpi=dpi, alpha=False)
         image = _preprocess_ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))))
         try:
-            txt = pytesseract.image_to_string(image, lang=languages, config="--psm 4").strip()
+            txt, lang_warnings = _run_ocr_with_fallbacks(image, languages, config="--psm 4")
+            for w in lang_warnings:
+                if w not in warnings:
+                    warnings.append(w)
             if txt:
                 outputs.append(txt)
         except pytesseract.TesseractNotFoundError:
@@ -301,16 +332,6 @@ def _run_column_aware_ocr(
             return "", False, ["ocr_engine_unavailable"]
         except pytesseract.TesseractError as error:
             logger.warning("Tesseract column OCR failed on page %s: %s", page.number + 1, error)
-            if "+" in languages:
-                try:
-                    txt = pytesseract.image_to_string(image, lang="eng", config="--psm 4").strip()
-                    if txt:
-                        outputs.append(txt)
-                    if "ocr_fallback_english_only" not in warnings:
-                        warnings.append("ocr_fallback_english_only")
-                    continue
-                except Exception:
-                    pass
             if "ocr_failed" not in warnings:
                 warnings.append("ocr_failed")
             return "", False, warnings
@@ -597,6 +618,149 @@ def _run_legacy_span_montage_ocr(
     )
 
 
+def _extract_inline_bitmap_lines_ocr(
+    page: pymupdf.Page,
+    existing_blocks: list[TextBlock],
+    *,
+    dpi: int,
+    languages: str,
+) -> tuple[str, str, list[TextBlock], bool, list[str]]:
+    """OCR small line-height image strips (e.g. Hindi text rendered as bitmap strips in CIDFont bilingual PDFs)."""
+    width = float(page.rect.width)
+    height = float(page.rect.height)
+    rawdict = page.get_text("rawdict")
+    raw_img_rects: list[tuple[float, float, float, float, int]] = []
+
+    for blk in rawdict.get("blocks", []):
+        if blk.get("type") != 1:
+            continue
+        bbox = blk.get("bbox")
+        if not bbox or len(bbox) < 4:
+            continue
+        x0, y0, x1, y1 = (float(v) for v in bbox[:4])
+        bw = x1 - x0
+        bh = y1 - y0
+        if not (6.5 <= bh <= 40.0 and bw >= 24.0):
+            continue
+        col = 1 if x1 <= width * 0.54 else (2 if x0 >= width * 0.46 else 0)
+        raw_img_rects.append((x0, y0, x1, y1, col))
+
+    if len(raw_img_rects) < 2:
+        return "", "", [], True, []
+
+    # Merge tiny inline strips on the same column + visual line
+    raw_img_rects.sort(key=lambda r: (r[4], r[1], r[0]))
+    merged_rects: list[tuple[float, float, float, float, int]] = []
+    for x0, y0, x1, y1, col in raw_img_rects:
+        if merged_rects:
+            px0, py0, px1, py1, pcol = merged_rects[-1]
+            same_col = pcol == col
+            vertical_overlap = min(y1, py1) - max(y0, py0) >= min(y1 - y0, py1 - py0) * 0.35
+            close_horz = x0 <= px1 + 18.0
+            if same_col and vertical_overlap and close_horz:
+                merged_rects[-1] = (min(px0, x0), min(py0, y0), max(px1, x1), max(py1, y1), col)
+                continue
+        merged_rects.append((x0, y0, x1, y1, col))
+
+    render_dpi = max(dpi, 260)
+    scale = render_dpi / 72.0
+    pix = page.get_pixmap(dpi=render_dpi, alpha=False)
+    full_img = _preprocess_ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))))
+
+    crops: list[Image.Image] = []
+    meta_rects: list[tuple[float, float, float, float, int]] = []
+    for x0, y0, x1, y1, col in merged_rects:
+        sx0 = max(0, int(x0 * scale) - 3)
+        sy0 = max(0, int(y0 * scale) - 2)
+        sx1 = min(full_img.width, int(x1 * scale) + 3)
+        sy1 = min(full_img.height, int(y1 * scale) + 2)
+        if sx1 - sx0 < 6 or sy1 - sy0 < 6:
+            continue
+        crops.append(full_img.crop((sx0, sy0, sx1, sy1)))
+        meta_rects.append((x0, y0, x1, y1, col))
+
+    if not crops:
+        return "", "", [], True, []
+
+    slot_texts: list[str] = ["" for _ in crops]
+    warnings: list[str] = []
+    pad_y = 26
+    chunk_start = 0
+
+    while chunk_start < len(crops):
+        chunk_crops: list[Image.Image] = []
+        chunk_rects: list[tuple[int, int]] = []
+        max_w = 120
+        cur_y = 20
+        idx = chunk_start
+        while idx < len(crops):
+            c = crops[idx]
+            if chunk_crops and cur_y + c.height + pad_y > 4500:
+                break
+            chunk_rects.append((cur_y, cur_y + c.height))
+            chunk_crops.append(c)
+            max_w = max(max_w, c.width + 40)
+            cur_y += c.height + pad_y
+            idx += 1
+
+        montage = Image.new("L", (max_w, cur_y), 255)
+        for c, (sy, _ey) in zip(chunk_crops, chunk_rects):
+            montage.paste(c, (20, sy))
+
+        try:
+            data = pytesseract.image_to_data(
+                montage,
+                lang=languages,
+                config="--psm 6",
+                output_type=pytesseract.Output.DICT,
+            )
+        except pytesseract.TesseractNotFoundError:
+            logger.warning("Tesseract binary not found during inline bitmap OCR on page %s.", page.number + 1)
+            return "", "", [], False, ["ocr_engine_unavailable"]
+        except pytesseract.TesseractError:
+            try:
+                data = pytesseract.image_to_data(
+                    montage,
+                    lang="hin",
+                    config="--psm 6",
+                    output_type=pytesseract.Output.DICT,
+                )
+            except Exception:
+                return "", "", [], False, ["ocr_failed"]
+
+        bucket_words: list[list[str]] = [[] for _ in chunk_crops]
+        n_items = len(data.get("text", []))
+        for i in range(n_items):
+            word = str(data["text"][i]).strip()
+            if not word:
+                continue
+            cy = float(data["top"][i]) + float(data["height"][i]) / 2.0
+            for local_i, (sy, ey) in enumerate(chunk_rects):
+                if sy - 12 <= cy <= ey + 12:
+                    bucket_words[local_i].append(word)
+                    break
+
+        for local_i, words in enumerate(bucket_words):
+            slot_texts[chunk_start + local_i] = " ".join(words).strip()
+        chunk_start = idx
+
+    bitmap_blocks: list[TextBlock] = []
+    ocr_only_lines: list[str] = []
+    for txt, (x0, y0, x1, y1, col) in zip(slot_texts, meta_rects, strict=True):
+        if txt and _MEANINGFUL_RE.search(txt):
+            ocr_only_lines.append(txt)
+            bitmap_blocks.append(TextBlock(text=txt, x0=x0, y0=y0, x1=x1, y1=y1, column=col))
+
+    if not bitmap_blocks:
+        return "", "", [], True, warnings
+
+    combined = list(existing_blocks) + bitmap_blocks
+    raw_tuples = [(b.x0, b.y0, b.x1, b.y1, b.text, 0, 0) for b in combined]
+    ordered = _order_blocks_reading_order(raw_tuples, width, height)
+    final_text = "\n".join(b.text for b in ordered if b.text.strip()).strip()
+    return final_text, "\n".join(ocr_only_lines).strip(), ordered, True, warnings
+
+
 def extract_pdf_pages(
     pdf_path: Path,
     settings: Settings | None = None,
@@ -734,6 +898,31 @@ def extract_pdf_pages(
                         ocr_pages += 1
                         extraction_method = "ocr_scanned"
                         page_warnings.append("page_text_empty")
+            elif raw_quality["devanagari_chars"] == 0 and len(blocks) >= 2:
+                # Some bilingual books (e.g. math PDFs) embed Hindi lines as thin raster strips alongside digital English text.
+                (
+                    merged_text,
+                    pure_bm_ocr,
+                    merged_blocks,
+                    bm_ocr_available,
+                    bm_warnings,
+                ) = _extract_inline_bitmap_lines_ocr(
+                    page,
+                    blocks,
+                    dpi=active.ocr_render_dpi,
+                    languages=active.ocr_languages,
+                )
+                ocr_available = ocr_available and bm_ocr_available
+                page_warnings.extend(w for w in bm_warnings if w not in page_warnings)
+                if merged_text and pure_bm_ocr:
+                    bm_quality = analyze_hindi_text_quality(pure_bm_ocr, [])
+                    if bm_quality["devanagari_chars"] >= 6:
+                        ocr_used = True
+                        ocr_pages += 1
+                        final_text = merged_text
+                        ocr_text_record = pure_bm_ocr
+                        blocks = merged_blocks
+                        extraction_method = "ocr_inline_bitmap_hindi"
 
             final_quality = analyze_hindi_text_quality(final_text, [])
             if raw_quality["is_legacy_hindi_suspected"] and ocr_used:

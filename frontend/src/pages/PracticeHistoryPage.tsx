@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { listDocuments } from '../api/documents.ts'
 import type { DocumentSummary } from '../api/documents.ts'
 import { listPracticeSessions } from '../api/practice.ts'
@@ -20,12 +20,14 @@ import {
 export function PracticeHistoryPage() {
   const { language } = useAuth()
   const isHi = language === 'hi'
+  const [searchParams] = useSearchParams()
+  const requestedPaperId = searchParams.get('paperId')
 
   const [sessionsData, setSessionsData] = useState<PracticeSessionsResponse | null>(null)
   const [papers, setPapers] = useState<DocumentSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [practicePaperId, setPracticePaperId] = useState<string | null>(null)
+  const [practicePaperId, setPracticePaperId] = useState<string | null>(() => requestedPaperId)
 
   useEffect(() => {
     let active = true
@@ -33,7 +35,13 @@ export function PracticeHistoryPage() {
       .then(([sess, docs]) => {
         if (!active) return
         setSessionsData(sess)
-        setPapers(docs.items.filter((d) => ['published', 'verified', 'ready'].includes(d.status) && d.questions_count > 0))
+        setPapers(
+          docs.items.filter(
+            (d) =>
+              !['uploaded', 'processing', 'queued', 'failed', 'archived'].includes(d.status) &&
+              d.questions_count > 0,
+          ),
+        )
         setError('')
       })
       .catch((issue: unknown) => {
@@ -95,18 +103,18 @@ export function PracticeHistoryPage() {
           <Card panel className="p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-                {isHi ? 'अभ्यास के लिए तैयार पेपर' : 'Verified Papers Ready for Practice'}
+                {isHi ? 'अभ्यास के लिए उपलब्ध पेपर' : 'Available Papers for Practice'}
               </h2>
               <Badge tone="neutral">{papers.length} {isHi ? 'पेपर' : 'papers'}</Badge>
             </div>
 
             {papers.length === 0 ? (
               <EmptyState
-                title={isHi ? 'अभी कोई सत्यापित पेपर तैयार नहीं' : 'No verified papers ready yet'}
+                title={isHi ? 'अभी कोई पेपर उपलब्ध नहीं' : 'No processed papers ready yet'}
                 description={
                   isHi
-                    ? '"मेरे पेपर" में PDF अपलोड करें और अभ्यास शुरू करने के लिए पेपर की समीक्षा पूरी करें।'
-                    : 'Upload a PDF in My Papers and confirm at least the verified questions to start practicing.'
+                    ? '"मेरे पेपर" में PDF अपलोड करें। प्रश्न निकलते ही यहाँ अभ्यास विकल्प दिखने लगेगा।'
+                    : 'Upload a PDF in My Papers. As soon as questions are extracted, you can launch Practice Mode here.'
                 }
                 action={
                   <Link to="/student/papers" className="pd-btn pd-btn-primary px-4 py-2 text-xs">
@@ -116,16 +124,23 @@ export function PracticeHistoryPage() {
               />
             ) : (
               <div className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
-                {papers.map((paper) => (
+                {papers.map((paper) => {
+                  const isVerifiedPaper = ['published', 'verified', 'ready'].includes(paper.status)
+                  return (
                   <div
                     key={paper.id}
                     className="flex flex-wrap items-center justify-between gap-4 py-3.5"
                     style={{ borderColor: 'var(--pd-border)' }}
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
-                        {paper.title}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
+                          {paper.title}
+                        </p>
+                        <Badge tone={isVerifiedPaper ? 'success' : 'neutral'}>
+                          {isVerifiedPaper ? (isHi ? 'सत्यापित' : 'Verified') : isHi ? 'समीक्षाधीन (अभ्यास हेतु तैयार)' : 'Extracted · Draft'}
+                        </Badge>
+                      </div>
                       <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
                         <span>
                           {paper.questions_count} {isHi ? 'प्रश्न' : 'questions'} · {paper.verified_answers_count}{' '}
@@ -141,11 +156,20 @@ export function PracticeHistoryPage() {
                         </div>
                       </div>
                     </div>
-                    <Button type="button" size="sm" onClick={() => setPracticePaperId(paper.id)}>
-                      {isHi ? 'अभ्यास शुरू करें' : 'Start Practice'}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/student/exams/paper/${paper.id}`}
+                        className="pd-btn pd-btn-subtle px-3 py-1.5 text-xs"
+                      >
+                        {isHi ? 'परीक्षा मोड' : 'Exam Mode'}
+                      </Link>
+                      <Button type="button" size="sm" onClick={() => setPracticePaperId(paper.id)}>
+                        {isHi ? 'अभ्यास शुरू करें' : 'Start Practice'}
+                      </Button>
+                    </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </Card>

@@ -22,6 +22,8 @@ export type AvailablePaperForExam = {
   status: string
   is_partially_verified?: boolean
   available_questions: number
+  total_playable_questions?: number
+  using_unverified_questions?: boolean
   verified_answers_count: number
   has_verified_keys: boolean
   default_correct_marks: number
@@ -359,6 +361,7 @@ export async function createExamConfig(payload: {
   allow_unkeyed_questions?: boolean
   instructions_text?: string | null
   integrity_policy?: Partial<IntegrityPolicy>
+  include_unverified?: boolean
 }): Promise<ExamConfigSummary> {
   return apiJson<ExamConfigSummary>(
     '/api/v1/exams/configs',

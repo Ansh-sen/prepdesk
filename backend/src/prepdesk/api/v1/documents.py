@@ -956,6 +956,24 @@ def read_paper_asset_bytes(paper: QuestionPaper, asset_id: str) -> Response:
     return Response(content=png_bytes, media_type="image/png")
 
 
+def read_paper_pdf_bytes(paper: QuestionPaper) -> Response:
+    storage = PrivateDocumentStorage(get_settings().storage_dir)
+    try:
+        pdf_bytes = storage.read_bytes(paper.storage_key)
+    except (FileNotFoundError, DocumentUploadError) as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Uploaded PDF file could not be located in storage.",
+        ) from error
+
+    safe_name = (paper.original_filename or "document.pdf").replace('"', "").replace("\n", "").replace("\r", "")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    )
+
+
 @router.get("/{document_id}/questions")
 def list_document_questions(
     document_id: str,
@@ -1043,6 +1061,16 @@ def get_document_asset(
 ):
     paper = _get_owned_paper(session, user, document_id)
     return read_paper_asset_bytes(paper, asset_id)
+
+
+@router.get("/{document_id}/file")
+def get_document_file(
+    document_id: str,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+):
+    paper = _get_owned_paper(session, user, document_id)
+    return read_paper_pdf_bytes(paper)
 
 
 def classify_paper_topics_impl(session: Session, paper: QuestionPaper, *, overwrite_manual: bool = False) -> dict:

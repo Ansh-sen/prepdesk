@@ -61,7 +61,35 @@ _OPTION_MARKER_PATTERNS = [
     re.compile(r"(?:^|\s)\(([1-9]|10)\)\s*"),
     # 1), 2), 3)...
     re.compile(r"(?:^|\s)([1-9]|10)\)\s+"),
+    # Glued parenthesized markers from OCR / tight layouts (e.g. "Pithampur(b) देवास")
+    re.compile(r"(?:^|(?<=[\s\u0900-\u097FA-Za-z0-9.,;:/?!।]))\(([A-Ja-jकखगघङचछजझञ])\)\s*"),
 ]
+
+_OCR_OPT_CONFUSIONS = {
+    "(४)": "(a)",
+    "(७)": "(b)",
+    "(०)": "(c)",
+    "(१)": "(d)",
+}
+
+
+def _normalize_ocr_mcq_markers(text: str) -> str:
+    """Repair common Tesseract hin+eng parenthesized option misreads (e.g. (c)->(०), (b)->(७))."""
+    has_ascii_anchor = bool(re.search(r"(?:^|[\s\u0900-\u097FA-Za-z])\([abcd]\)", text))
+    dev_marker_hits = sum(text.count(tok) for tok in _OCR_OPT_CONFUSIONS)
+    if not (has_ascii_anchor or dev_marker_hits >= 2):
+        return text
+
+    out = text
+    for bad, good in _OCR_OPT_CONFUSIONS.items():
+        if bad == "(०)" or bad == "(७)" or bad == "(१)" or bad == "(४)":
+            if has_ascii_anchor or dev_marker_hits >= 2:
+                out = out.replace(bad, good)
+    # Handle "(a) ... (0) ..." or "(a) ... (9) ..." in bilingual OCR options & inline answers
+    if has_ascii_anchor:
+        out = re.sub(r"([ \t\n]|उत्तर\s*|Ans(?:wer)?\.?\s*)\(0\)", r"\1(c)", out, flags=re.IGNORECASE)
+        out = re.sub(r"([ \t\n]|उत्तर\s*|Ans(?:wer)?\.?\s*)\(9\)", r"\1(b)", out, flags=re.IGNORECASE)
+    return out
 
 
 def label_to_option_index(label: str) -> int | None:
@@ -240,6 +268,8 @@ class GeneralExamQuestionStrategy:
                 return
 
             raw_body = "\n".join(active_q["lines"]).strip()
+            if active_q.get("ocr_used"):
+                raw_body = _normalize_ocr_mcq_markers(raw_body)
             cleaned_body, inline_lbl, inline_idx, inline_exp = _strip_inline_answer_and_explanation(raw_body)
             stem, options = _extract_options_from_text(cleaned_body)
 
@@ -344,11 +374,10 @@ class GeneralExamQuestionStrategy:
             if not page_text.strip():
                 continue
 
-            for raw_line in page_text.splitlines():
-                line = raw_line.strip()
-                if not line or is_promotional_noise_line(line):
-                    continue
+            raw_lines = [ln.strip() for ln in page_text.splitlines() if ln.strip() and not is_promotional_noise_line(ln.strip())]
+            for line_idx, line in enumerate(raw_lines):
                 norm_line = normalize_digits(line)
+                next_line = normalize_digits(raw_lines[line_idx + 1]) if line_idx + 1 < len(raw_lines) else ""
 
                 # Track paper set code headers
                 set_match = SET_CODE_RE.search(norm_line)
@@ -416,7 +445,23 @@ class GeneralExamQuestionStrategy:
                             ):
                                 is_numeric_option = True
 
-                        if not is_numeric_option:
+                        is_math_or_year_fragment = False
+                        if not is_numeric_option and active_q is not None:
+                            prev_num = active_q.get("number")
+                            norm_rest = normalize_digits(rest)
+                            if candidate_num >= 1900 and (prev_num or 0) < 1500:
+                                is_math_or_year_fragment = True
+                            elif not norm_rest and next_line and re.match(r"^\d+(?:/\d+)?\s*%", next_line):
+                                is_math_or_year_fragment = True
+                            elif prev_num is not None and candidate_num != prev_num + 1:
+                                if not norm_rest and next_line and re.match(r"^\d[\d\s./+\-=×x÷()%]*%?", next_line):
+                                    is_math_or_year_fragment = True
+                                elif norm_rest and len(norm_rest) <= 18 and re.match(
+                                    r"^[\d\s./+\-=×x÷()%]+(?:%|हैं।?|is)?$", norm_rest, re.IGNORECASE
+                                ):
+                                    is_math_or_year_fragment = True
+
+                        if not is_numeric_option and not is_math_or_year_fragment:
                             q_num = candidate_num
                             q_label = f"{candidate_num}{punct}"
                             q_body = rest

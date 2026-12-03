@@ -1,10 +1,15 @@
 import { createContext, useContext } from 'react'
 
-export type ThemePreference = 'light' | 'dark'
+export type ThemePreference = 'light' | 'dark' | 'system'
+export type ResolvedTheme = 'light' | 'dark'
 export type AnimationPreference = 'on' | 'reduced' | 'off'
 
 export type UiPreferencesContextValue = {
-  theme: ThemePreference
+  /** Active resolved theme applied to the DOM (`light` | `dark`) */
+  theme: ResolvedTheme
+  /** User's selected theme mode (`light` | `dark` | `system`) */
+  themePreference: ThemePreference
+  osPrefersDark: boolean
   setTheme: (theme: ThemePreference) => void
   toggleTheme: () => void
   /** Explicit user choice (`null` means following system default / On) */

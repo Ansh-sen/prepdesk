@@ -215,6 +215,7 @@ function sendUploadXhr(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${apiBaseUrl}${apiPrefix}/upload`)
+    xhr.timeout = 300000
     xhr.withCredentials = true
     if (token) {
       xhr.setRequestHeader('Authorization', `Bearer ${token}`)
@@ -230,8 +231,11 @@ function sendUploadXhr(
     xhr.onload = () => {
       resolve({ status: xhr.status, body: xhr.responseText })
     }
+    xhr.ontimeout = () => {
+      reject(new ApiRequestError('Upload timed out. Check your connection and try again.', 0))
+    }
     xhr.onerror = () => {
-      reject(new ApiRequestError('Network error while uploading PDF.', 0))
+      reject(new ApiRequestError('Network error while uploading PDF. Verify the server is reachable.', 0))
     }
     xhr.send(formData)
   })
@@ -442,6 +446,22 @@ export async function fetchAssetObjectUrl(assetUrl: string): Promise<string> {
   const response = await apiFetch(assetUrl)
   if (!response.ok) {
     throw new ApiRequestError('Unable to load image asset.', response.status)
+  }
+  const blob = await response.blob()
+  return URL.createObjectURL(blob)
+}
+
+export async function fetchPdfObjectUrl(
+  documentId: string,
+  apiPrefix = '/api/v1/documents',
+  institutionId?: string | null,
+): Promise<string> {
+  const response = await apiFetch(`${apiPrefix}/${documentId}/file`, {
+    headers: instHeaders(institutionId),
+  })
+  if (!response.ok) {
+    const msg = await extractErrorMessage(response, 'Unable to load original PDF file.')
+    throw new ApiRequestError(msg, response.status)
   }
   const blob = await response.blob()
   return URL.createObjectURL(blob)

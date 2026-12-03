@@ -19,11 +19,12 @@ export function PracticeSetupModal({
   const [error, setError] = useState('')
   const [selectionMode, setSelectionMode] = useState<'original' | 'random' | 'unattempted' | 'incorrect'>('original')
   const [questionCount, setQuestionCount] = useState<string>('')
+  const [includeUnverified, setIncludeUnverified] = useState(false)
   const [starting, setStarting] = useState(false)
 
   useEffect(() => {
     let active = true
-    getPracticeEligibility(paperId)
+    getPracticeEligibility(paperId, includeUnverified)
       .then((data) => {
         if (!active) return
         setEligibility(data)
@@ -40,7 +41,7 @@ export function PracticeSetupModal({
     return () => {
       active = false
     }
-  }, [paperId])
+  }, [paperId, includeUnverified])
 
   const maxForMode = (() => {
     if (!eligibility) return 0
@@ -81,6 +82,7 @@ export function PracticeSetupModal({
       const session = await startPracticeSession(paperId, {
         question_count: parsedCount,
         selection_mode: selectionMode,
+        include_unverified: includeUnverified,
       })
       navigate(`/student/practice/${session.session_id}`)
     } catch (issue) {
@@ -196,6 +198,24 @@ export function PracticeSetupModal({
             </div>
 
             <div>
+              {((eligibility.total_playable_questions ?? eligibility.available_questions) > eligibility.available_questions ||
+                includeUnverified) && (
+                <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
+                  <input
+                    type="checkbox"
+                    checked={includeUnverified}
+                    onChange={(e) => {
+                      setLoading(true)
+                      setIncludeUnverified(e.target.checked)
+                    }}
+                  />
+                  <span>
+                    {isHi
+                      ? `सभी निकाले गए अनसत्यापित प्रश्न भी शामिल करें (${eligibility.total_playable_questions ?? eligibility.available_questions})`
+                      : `Include extracted unverified questions (${eligibility.total_playable_questions ?? eligibility.available_questions} total)`}
+                  </span>
+                </label>
+              )}
               <div className="mb-2 flex items-center justify-between text-xs">
                 <span className="font-semibold uppercase tracking-wide" style={{ color: 'var(--pd-text-muted)' }}>
                   {isHi ? 'प्रश्नों की संख्या' : 'Number of Questions'}

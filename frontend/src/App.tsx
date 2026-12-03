@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ApiRequestError, apiJson } from './api/client.ts'
-import type { Language, User } from './api/client.ts'
+import type { User } from './api/client.ts'
 import { AuthProvider } from './auth/AuthProvider.tsx'
 import { useAuth } from './auth/context.ts'
-import { AlertBanner, Badge, Button, Card, EmptyState } from './components/ui/Primitives.tsx'
+import { UserAvatar } from './components/profile/UserAvatar.tsx'
+import { AlertBanner, Button, Card, EmptyState } from './components/ui/Primitives.tsx'
 import { CloseIcon, MenuIcon, MoonIcon, PrepdeskLogo, SunIcon } from './components/ui/Icons.tsx'
 import { DocumentDetailPage } from './pages/DocumentDetailPage.tsx'
 import { DocumentsDashboardPage } from './pages/DocumentsDashboardPage.tsx'
@@ -16,9 +16,9 @@ import { InstituteWorkspacePage } from './pages/InstituteWorkspacePage.tsx'
 import { PracticeHistoryPage } from './pages/PracticeHistoryPage.tsx'
 import { PracticeSessionPage } from './pages/PracticeSessionPage.tsx'
 import { ProgressDashboardPage } from './pages/ProgressDashboardPage.tsx'
+import { UnifiedProfilePage } from './pages/UnifiedProfilePage.tsx'
 import { UiPreferencesProvider } from './preferences/UiPreferencesProvider.tsx'
 import { useUiPreferences } from './preferences/context.ts'
-import type { AnimationPreference, ThemePreference } from './preferences/context.ts'
 
 function isInstituteStaff(user: User | null): boolean {
   if (!user) return false
@@ -41,8 +41,7 @@ const COPY = {
     practice: 'अभ्यास मोड',
     exams: 'परीक्षा मोड',
     institute: 'संस्थान कार्यक्षेत्र',
-    profile: 'प्रोफ़ाइल',
-    settings: 'सेटिंग्स',
+    profile: 'प्रोफ़ाइल और सेटिंग्स',
     logout: 'लॉगआउट',
     login: 'लॉगिन',
     register: 'खाता बनाएं',
@@ -109,8 +108,7 @@ const COPY = {
     practice: 'Practice Mode',
     exams: 'Exam Mode',
     institute: 'Institute Desk',
-    profile: 'Profile',
-    settings: 'Settings',
+    profile: 'Profile & Settings',
     logout: 'Logout',
     login: 'Login',
     register: 'Register',
@@ -176,6 +174,7 @@ type NavItem = {
   label: string
   match: (pathname: string) => boolean
   badge?: string
+  state?: Record<string, unknown>
 }
 
 function NavGroup({
@@ -204,6 +203,7 @@ function NavGroup({
             <Link
               key={item.to}
               to={item.to}
+              state={item.state}
               onClick={onNavigate}
               style={
                 active
@@ -369,8 +369,12 @@ function Shell({ children }: { children: ReactNode }) {
     : []
 
   const accountNav: NavItem[] = [
-    { to: '/profile', label: t.profile, match: (p) => p.startsWith('/profile') },
-    { to: '/settings', label: t.settings, match: (p) => p.startsWith('/settings') },
+    {
+      to: '/profile',
+      label: t.profile,
+      match: (p) => p.startsWith('/profile') || p.startsWith('/settings'),
+      state: { returnTo: location.pathname },
+    },
   ]
 
   const activeNavLabel =
@@ -406,16 +410,28 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--pd-border)' }}>
-          <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--pd-surface-2)' }}>
-            <p className="truncate text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {user?.full_name || user?.email}
-            </p>
-            {user?.target_examination && (
-              <p className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--pd-text-muted)' }}>
-                {user.target_examination}
+          <Link
+            to="/profile"
+            state={{ returnTo: location.pathname }}
+            className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:opacity-90"
+            style={{ backgroundColor: 'var(--pd-surface-2)' }}
+          >
+            <UserAvatar
+              profilePictureUrl={user?.profile_picture_url}
+              userId={user?.id}
+              fullName={user?.full_name}
+              size={34}
+              className="shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
+                {user?.full_name || user?.email}
               </p>
-            )}
-          </div>
+              <p className="truncate text-[11px]" style={{ color: 'var(--pd-text-muted)' }}>
+                {user?.target_examination || t.profile}
+              </p>
+            </div>
+          </Link>
           <Button variant="secondary" size="sm" onClick={handleLogout} className="w-full">
             {t.logout}
           </Button>
@@ -521,6 +537,21 @@ function Shell({ children }: { children: ReactNode }) {
               >
                 {language === 'hi' ? 'EN' : 'हिं'}
               </button>
+              <Link
+                to="/profile"
+                state={{ returnTo: location.pathname }}
+                aria-label={t.profile}
+                title={t.profile}
+                className="pd-avatar-interactive inline-flex items-center justify-center rounded-full border p-0.5"
+                style={{ borderColor: 'var(--pd-border)', backgroundColor: 'var(--pd-surface-2)' }}
+              >
+                <UserAvatar
+                  profilePictureUrl={user?.profile_picture_url}
+                  userId={user?.id}
+                  fullName={user?.full_name}
+                  size={28}
+                />
+              </Link>
             </div>
           </div>
         </header>
@@ -776,491 +807,6 @@ function ForgotPassword() {
   )
 }
 
-function ProfilePage() {
-  const { user, language, setUser } = useAuth()
-  const { theme, animationPreference } = useUiPreferences()
-  const t = COPY[language]
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (user) return
-    let active = true
-    apiJson<User>('/api/v1/users/me', {}, 'Unable to load profile.')
-      .then((loaded) => {
-        if (active) setUser(loaded)
-      })
-      .catch((issue: unknown) => {
-        if (active) {
-          setError(issue instanceof Error ? issue.message : 'Unable to load profile.')
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [user, setUser])
-
-  if (error) {
-    return (
-      <div className="mx-auto max-w-2xl p-6">
-        <AlertBanner tone="error" role="alert">
-          {error}
-        </AlertBanner>
-      </div>
-    )
-  }
-  if (!user) {
-    return (
-      <p className="p-10 text-center text-sm" style={{ color: 'var(--pd-text-muted)' }}>
-        {t.loading}
-      </p>
-    )
-  }
-
-  return (
-    <section className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
-          {t.myProfile}
-        </h1>
-        <Link to="/settings" className="pd-btn pd-btn-subtle px-3.5 py-2 text-xs">
-          {t.settings} →
-        </Link>
-      </div>
-
-      <Card panel className="p-6">
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div className="pd-surface-2 p-3.5">
-            <dt className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-              {t.nameLabel}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {user.full_name ?? '-'}
-            </dd>
-          </div>
-          <div className="pd-surface-2 p-3.5">
-            <dt className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-              {t.emailLabel}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {user.email}
-            </dd>
-          </div>
-          <div className="pd-surface-2 p-3.5">
-            <dt className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-              {t.languageLabel}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {user.preferred_language === 'hi' ? 'हिंदी (Hindi)' : 'English'}
-            </dd>
-          </div>
-          <div className="pd-surface-2 p-3.5">
-            <dt className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-              {t.targetLabel}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {user.target_examination ?? '-'}
-            </dd>
-          </div>
-          <div className="pd-surface-2 p-3.5">
-            <dt className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-              {t.themeLabel} / {t.animationsLabel}
-            </dt>
-            <dd className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-              <Badge tone="primary">{theme === 'dark' ? t.themeDarkName : t.themeLightName}</Badge>
-              <Badge tone="neutral">
-                {t.animationsLabel}: {animationPreference === 'on' ? t.animOn : animationPreference === 'reduced' ? t.animReduced : t.animOff}
-              </Badge>
-            </dd>
-          </div>
-          <div className="pd-surface-2 p-3.5">
-            <dt className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-              {t.createdLabel}
-            </dt>
-            <dd className="mt-1 text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {new Date(user.created_at).toLocaleDateString()}
-            </dd>
-          </div>
-        </dl>
-      </Card>
-    </section>
-  )
-}
-
-function SettingsPage() {
-  const { user, language, setUser } = useAuth()
-  const t = COPY[language]
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (user) return
-    let active = true
-    apiJson<User>('/api/v1/users/me', {}, 'Unable to load settings.')
-      .then((loaded) => {
-        if (active) setUser(loaded)
-      })
-      .catch((issue: unknown) => {
-        if (active) {
-          setError(issue instanceof Error ? issue.message : 'Unable to load settings.')
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [user, setUser])
-
-  if (error) {
-    return (
-      <div className="mx-auto max-w-3xl p-6">
-        <AlertBanner tone="error" role="alert">
-          {error}
-        </AlertBanner>
-      </div>
-    )
-  }
-  if (!user) {
-    return (
-      <p className="p-10 text-center text-sm" style={{ color: 'var(--pd-text-muted)' }}>
-        {t.loading}
-      </p>
-    )
-  }
-
-  return <SettingsForm key={user.id} user={user} />
-}
-
-function SettingsForm({ user }: { user: User }) {
-  const { language, setUser, clearSessionLocally, logoutAll } = useAuth()
-  const {
-    theme,
-    setTheme,
-    animationPreference,
-    storedAnimationPreference,
-    isFollowingOsReducedMotion,
-    setAnimationPreference,
-    resetAnimationPreferenceToDefault,
-  } = useUiPreferences()
-  const navigate = useNavigate()
-  const t = COPY[language]
-
-  const [fullName, setFullName] = useState(user.full_name ?? '')
-  const [preferredLanguage, setPreferredLanguage] = useState<Language>(user.preferred_language)
-  const [target, setTarget] = useState(user.target_examination ?? '')
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [savingProfile, setSavingProfile] = useState(false)
-  const [savingPassword, setSavingPassword] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-
-  async function saveProfile(event: FormEvent) {
-    event.preventDefault()
-    if (savingProfile) return
-    setError('')
-    setMessage('')
-    setSavingProfile(true)
-    try {
-      const updated = await apiJson<User>(
-        '/api/v1/users/me',
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            full_name: fullName.trim(),
-            preferred_language: preferredLanguage,
-            target_examination: target.trim() || null,
-          }),
-        },
-        'Unable to save profile.',
-      )
-      setUser(updated)
-      setMessage(t.profileUpdated)
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : 'Unable to save profile.')
-    } finally {
-      setSavingProfile(false)
-    }
-  }
-
-  async function handleChangePassword(event: FormEvent) {
-    event.preventDefault()
-    if (savingPassword) return
-    setError('')
-    setMessage('')
-    setSavingPassword(true)
-    try {
-      await apiJson<{ detail: string }>(
-        '/api/v1/users/me/password',
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            current_password: currentPassword,
-            new_password: newPassword,
-          }),
-        },
-        'Unable to change password.',
-      )
-      clearSessionLocally()
-      navigate('/login', {
-        replace: true,
-        state: { notice: t.passwordChanged },
-      })
-    } catch (issue) {
-      setError(issue instanceof ApiRequestError ? issue.message : 'Unable to change password.')
-    } finally {
-      setSavingPassword(false)
-    }
-  }
-
-  async function handleLogoutAll() {
-    await logoutAll()
-    navigate('/login', { replace: true })
-  }
-
-  async function deleteAccount() {
-    if (!window.confirm(t.deleteConfirm)) return
-    setError('')
-    try {
-      await apiJson<{ detail: string }>(
-        '/api/v1/users/me',
-        { method: 'DELETE' },
-        'Unable to delete account.',
-      )
-      clearSessionLocally()
-      navigate('/login', { replace: true })
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : 'Unable to delete account.')
-    }
-  }
-
-  const themeChoices: Array<{ id: ThemePreference; title: string; bg: string; accent: string }> = [
-    { id: 'light', title: t.themeLightName, bg: '#F7F8FC', accent: '#635BFF' },
-    { id: 'dark', title: t.themeDarkName, bg: '#0B1220', accent: '#818CF8' },
-  ]
-
-  const animChoices: Array<{ id: AnimationPreference; title: string; desc: string }> = [
-    { id: 'on', title: t.animOn, desc: t.animOnDesc },
-    { id: 'reduced', title: t.animReduced, desc: t.animReducedDesc },
-    { id: 'off', title: t.animOff, desc: t.animOffDesc },
-  ]
-
-  return (
-    <section className="mx-auto grid max-w-4xl gap-6 p-4 sm:p-6">
-      <Card panel className="p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
-            {t.appearanceTitle}
-          </h1>
-          <Badge tone="primary">
-            {t.animationsLabel}: {animationPreference === 'on' ? t.animOn : animationPreference === 'reduced' ? t.animReduced : t.animOff}
-          </Badge>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--pd-text-muted)' }}>
-            {t.themeLabel}
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {themeChoices.map((opt) => {
-              const active = theme === opt.id
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setTheme(opt.id)}
-                  aria-pressed={active}
-                  style={
-                    active
-                      ? {
-                          borderColor: 'var(--pd-primary)',
-                          backgroundColor: 'var(--pd-primary-soft)',
-                        }
-                      : {
-                          borderColor: 'var(--pd-border)',
-                          backgroundColor: 'var(--pd-surface)',
-                        }
-                  }
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-left transition-colors"
-                >
-                  <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
-                    style={{ backgroundColor: opt.bg, borderColor: opt.accent }}
-                  >
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: opt.accent }} />
-                  </span>
-                  <span className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--pd-text)' }}>
-                    {opt.title}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-2 border-t pt-4" style={{ borderColor: 'var(--pd-border)' }}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              id="animations-setting-label"
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: 'var(--pd-text-muted)' }}
-            >
-              {t.animationsLabel}
-            </label>
-            {storedAnimationPreference !== null && (
-              <button
-                type="button"
-                onClick={resetAnimationPreferenceToDefault}
-                className="cursor-pointer text-xs font-medium hover:underline"
-                style={{ color: 'var(--pd-primary)' }}
-              >
-                {language === 'hi' ? 'डिफ़ॉल्ट पर रीसेट करें' : 'Reset to default'}
-              </button>
-            )}
-          </div>
-          <div
-            role="radiogroup"
-            aria-labelledby="animations-setting-label"
-            className="grid gap-3 sm:grid-cols-3"
-          >
-            {animChoices.map((opt) => {
-              const selected = animationPreference === opt.id
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setAnimationPreference(opt.id)}
-                  style={
-                    selected
-                      ? {
-                          borderColor: 'var(--pd-primary)',
-                          backgroundColor: 'var(--pd-primary-soft)',
-                        }
-                      : {
-                          borderColor: 'var(--pd-border)',
-                          backgroundColor: 'var(--pd-surface)',
-                        }
-                  }
-                  className="cursor-pointer rounded-xl border p-3.5 text-left transition-colors"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold" style={{ color: selected ? 'var(--pd-primary-ink)' : 'var(--pd-text)' }}>
-                      {opt.title}
-                    </span>
-                    {selected && <Badge tone="primary">{language === 'hi' ? 'चयनित' : 'Active'}</Badge>}
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
-                    {opt.desc}
-                  </p>
-                </button>
-              )
-            })}
-          </div>
-          {isFollowingOsReducedMotion && (
-            <AlertBanner tone="info">{t.osReducedNotice}</AlertBanner>
-          )}
-        </div>
-      </Card>
-
-      <Card panel className="p-6">
-        <form onSubmit={saveProfile} className="space-y-4">
-          <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-            {t.profileSettings}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {t.fullName}
-              <input
-                required
-                minLength={2}
-                maxLength={120}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="pd-input mt-1.5 w-full px-3 py-2 text-sm font-normal"
-              />
-            </label>
-            <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
-              {t.preferredLanguage}
-              <select
-                value={preferredLanguage}
-                onChange={(e) => setPreferredLanguage(e.target.value === 'en' ? 'en' : 'hi')}
-                className="pd-select mt-1.5 w-full px-3 py-2 text-sm font-normal"
-              >
-                <option value="hi">हिंदी</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-          </div>
-          <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
-            {t.targetExam}
-            <input
-              value={target}
-              maxLength={120}
-              onChange={(e) => setTarget(e.target.value)}
-              className="pd-input mt-1.5 w-full px-3 py-2 text-sm font-normal"
-            />
-          </label>
-          <Button type="submit" disabled={savingProfile}>
-            {savingProfile ? t.pleaseWait : t.save}
-          </Button>
-        </form>
-      </Card>
-
-      <Card panel className="p-6">
-        <form onSubmit={handleChangePassword} className="space-y-4">
-          <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-            {t.changePassword}
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              required
-              type="password"
-              autoComplete="current-password"
-              placeholder={t.currentPassword}
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="pd-input block w-full px-3 py-2 text-sm"
-            />
-            <input
-              required
-              type="password"
-              autoComplete="new-password"
-              minLength={12}
-              placeholder={t.newPassword}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="pd-input block w-full px-3 py-2 text-sm"
-            />
-          </div>
-          <Button type="submit" variant="secondary" disabled={savingPassword}>
-            {savingPassword ? t.pleaseWait : t.changePassword}
-          </Button>
-        </form>
-      </Card>
-
-      {message && <AlertBanner tone="success">{message}</AlertBanner>}
-      {error && (
-        <AlertBanner tone="error" role="alert">
-          {error}
-        </AlertBanner>
-      )}
-
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
-        <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--pd-text-muted)' }}>
-          {t.securityZone}
-        </span>
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" variant="secondary" size="sm" onClick={handleLogoutAll}>
-            {t.logoutAll}
-          </Button>
-          <Button type="button" variant="danger" size="sm" onClick={deleteAccount}>
-            {t.deleteAccount}
-          </Button>
-        </div>
-      </Card>
-    </section>
-  )
-}
-
 function Unauthorized() {
   const { language } = useAuth()
   const t = COPY[language]
@@ -1428,7 +974,7 @@ export default function App() {
                 path="/profile"
                 element={
                   <Protected>
-                    <ProfilePage />
+                    <UnifiedProfilePage />
                   </Protected>
                 }
               />
@@ -1436,7 +982,7 @@ export default function App() {
                 path="/settings"
                 element={
                   <Protected>
-                    <SettingsPage />
+                    <Navigate to="/profile" replace />
                   </Protected>
                 }
               />
