@@ -11,6 +11,7 @@ import type { ActiveExamAttempt, ExamQuestionState } from '../api/exams.ts'
 import { useAuth } from '../auth/context.ts'
 import { AuthenticatedImage } from '../components/AuthenticatedImage.tsx'
 import { AlertBanner, Badge, Button, LoadingState, ModalShell } from '../components/ui/Primitives.tsx'
+import { ArrowLeftIcon, ArrowRightIcon, ClockIcon, FlagIcon, ShieldCheckIcon } from '../components/ui/Icons.tsx'
 
 function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds))
@@ -476,27 +477,25 @@ export function ExamRunnerPage() {
   return (
     <div className="min-h-screen select-none" style={{ backgroundColor: 'var(--pd-bg)', color: 'var(--pd-text)' }}>
       {/* Top Distraction-Free Examination Bar */}
-      <header
-        className="sticky top-0 z-30 border-b px-4 py-3"
-        style={{ backgroundColor: 'var(--pd-surface)', borderColor: 'var(--pd-border)', boxShadow: 'var(--pd-shadow-sm)' }}
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      <header className="pd-ios-navbar sticky top-0 z-30 px-3.5 py-2.5 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold sm:text-lg" style={{ color: 'var(--pd-text)' }}>
+            <h1 className="truncate text-sm font-bold tracking-tight sm:text-lg" style={{ color: 'var(--pd-text)' }}>
               {exam.exam_title}
             </h1>
-            <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+            <p className="text-[11px] sm:text-xs" style={{ color: 'var(--pd-text-muted)' }}>
               {exam.summary.total_questions} Qs · +{exam.correct_marks} / -{exam.wrong_penalty} ·{' '}
               {isHi ? 'स्थिति:' : 'Status:'} <strong>{exam.status}</strong>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {exam.integrity_policy.fullscreen_required && !isFullscreen && (
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
+                pill
                 onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
               >
                 {isHi ? 'फुलस्क्रीन पुनः खोलें' : 'Re-enter Fullscreen'}
@@ -506,19 +505,22 @@ export function ExamRunnerPage() {
               role="timer"
               aria-live="off"
               style={timerStyle}
-              className="rounded-lg border px-3.5 py-1.5 font-mono text-sm font-bold tabular-nums sm:text-base"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm"
             >
-              {isHi ? 'शेष समय: ' : 'Time Left: '}
-              {formatDuration(remainingSeconds)}
+              <ClockIcon className="h-4 w-4 shrink-0" />
+              <span>
+                {isHi ? 'शेष समय: ' : 'Time Left: '}
+                {formatDuration(remainingSeconds)}
+              </span>
             </span>
-            <Button type="button" size="sm" onClick={() => setShowConfirmModal(true)}>
+            <Button type="button" size="sm" pill onClick={() => setShowConfirmModal(true)}>
               {isHi ? 'परीक्षा जमा करें' : 'Submit Exam'}
             </Button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
+      <div className="mx-auto max-w-6xl space-y-4 p-3.5 sm:p-6">
         {warningBanner && (
           <AlertBanner
             tone={warningBanner.level === 'final_warning' ? 'error' : 'warning'}
@@ -543,13 +545,13 @@ export function ExamRunnerPage() {
           </AlertBanner>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
           {/* Main Focused Question Area */}
           <div className="lg:col-span-8">
             {activeQ && (
-              <article className="pd-surface-panel p-6 space-y-5">
+              <article className="pd-ios-surface p-5 sm:p-6 space-y-5">
                 <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 border-b pb-3.5 text-xs"
                   style={{ borderColor: 'var(--pd-border)' }}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -577,7 +579,7 @@ export function ExamRunnerPage() {
                 </div>
 
                 {activeQ.passage_text && (
-                  <div className="pd-surface-2 p-4 text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--pd-text)' }}>
+                  <div className="pd-surface-2 rounded-2xl p-4 text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--pd-text)' }}>
                     <p className="mb-1.5 font-semibold" style={{ color: 'var(--pd-text-muted)' }}>
                       {isHi ? 'गद्यांश / निर्देश:' : 'Passage / Directions:'}
                     </p>
@@ -596,7 +598,7 @@ export function ExamRunnerPage() {
                         key={img.asset_id}
                         src={img.url}
                         alt="Question diagram"
-                        className="max-h-64 rounded-lg border"
+                        className="max-h-64 rounded-2xl border"
                       />
                     ))}
                   </div>
@@ -628,7 +630,7 @@ export function ExamRunnerPage() {
                                 color: 'var(--pd-text)',
                               }
                         }
-                        className="flex w-full cursor-pointer items-start gap-3.5 rounded-xl border p-3.5 text-left text-sm"
+                        className="flex min-h-[48px] w-full cursor-pointer items-start gap-3.5 rounded-2xl border p-3.5 text-left text-sm"
                       >
                         <span
                           style={
@@ -666,15 +668,18 @@ export function ExamRunnerPage() {
                       type="button"
                       variant="secondary"
                       size="sm"
+                      pill
                       disabled={currentIdx === 0}
                       onClick={() => void jumpToQuestion(currentIdx - 1)}
                     >
-                      {isHi ? '← पिछला' : '← Previous'}
+                      <ArrowLeftIcon className="h-3.5 w-3.5" />
+                      <span>{isHi ? 'पिछला' : 'Previous'}</span>
                     </Button>
                     <Button
                       type="button"
                       variant="secondary"
                       size="sm"
+                      pill
                       onClick={() =>
                         void persistQuestionState(activeQ, {
                           selected_option_number: null,
@@ -688,6 +693,7 @@ export function ExamRunnerPage() {
                       type="button"
                       variant="violet"
                       size="sm"
+                      pill
                       onClick={() => {
                         const nextMarked = !activeQ.is_marked_for_review
                         void persistQuestionState(activeQ, {
@@ -699,23 +705,28 @@ export function ExamRunnerPage() {
                         }
                       }}
                     >
-                      {activeQ.is_marked_for_review
-                        ? isHi
-                          ? 'समीक्षा चिह्न हटाएं'
-                          : 'Unmark Review'
-                        : isHi
-                          ? 'समीक्षा के लिए चिह्नित व अगला'
-                          : 'Mark for Review & Next'}
+                      <FlagIcon className="h-3.5 w-3.5" />
+                      <span>
+                        {activeQ.is_marked_for_review
+                          ? isHi
+                            ? 'समीक्षा चिह्न हटाएं'
+                            : 'Unmark Review'
+                          : isHi
+                            ? 'समीक्षा के लिए चिह्नित व अगला'
+                            : 'Mark for Review & Next'}
+                      </span>
                     </Button>
                   </div>
 
                   <Button
                     type="button"
                     size="sm"
+                    pill
                     disabled={currentIdx >= exam.questions.length - 1}
                     onClick={() => void jumpToQuestion(currentIdx + 1)}
                   >
-                    {isHi ? 'सहेजें व अगला →' : 'Save & Next →'}
+                    <span>{isHi ? 'सहेजें व अगला' : 'Save & Next'}</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               </article>
@@ -724,24 +735,24 @@ export function ExamRunnerPage() {
 
           {/* Right Panel: Question Palette & Integrity Status */}
           <aside className="lg:col-span-4 space-y-4">
-            <div className="pd-surface-panel p-4 space-y-3">
+            <div className="pd-ios-surface p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold" style={{ color: 'var(--pd-text)' }}>
-                  {isHi ? 'प्रश्न पैलेट / Question Palette' : 'Question Palette'}
+                <h2 className="text-sm font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                  {isHi ? 'प्रश्न पैलेट' : 'Question Palette'}
                 </h2>
                 <span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                   {exam.summary.answered_count}/{exam.summary.total_questions}
                 </span>
               </div>
 
-              <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
+              <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto p-0.5 sm:grid-cols-8 lg:max-h-[42vh] lg:grid-cols-5">
                 {exam.questions.map((q, idx) => (
                   <button
                     key={q.question_id}
                     type="button"
                     onClick={() => void jumpToQuestion(idx)}
                     style={paletteTileStyle(q.palette_state, idx === currentIdx)}
-                    className={`cursor-pointer rounded-lg border py-1.5 text-xs tabular-nums ${
+                    className={`min-h-[36px] cursor-pointer rounded-xl border py-1 text-xs tabular-nums ${
                       idx === currentIdx ? 'font-bold' : 'font-medium'
                     }`}
                   >
@@ -756,28 +767,28 @@ export function ExamRunnerPage() {
               >
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-3 w-3 rounded border"
+                    className="h-3 w-3 rounded-md border"
                     style={{ backgroundColor: 'var(--pd-success-soft)', borderColor: 'var(--pd-success)' }}
                   />
                   {isHi ? `उत्तरित (${exam.summary.answered_count})` : `Answered (${exam.summary.answered_count})`}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-3 w-3 rounded border"
+                    className="h-3 w-3 rounded-md border"
                     style={{ backgroundColor: 'var(--pd-warning-soft)', borderColor: 'var(--pd-warning)' }}
                   />
                   {isHi ? `बिना उत्तर (${exam.summary.unanswered_count})` : `Unanswered (${exam.summary.unanswered_count})`}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-3 w-3 rounded border"
+                    className="h-3 w-3 rounded-md border"
                     style={{ backgroundColor: 'var(--pd-accent-soft)', borderColor: 'var(--pd-accent)' }}
                   />
                   {isHi ? `समीक्षा (${exam.summary.marked_for_review_count})` : `Marked (${exam.summary.marked_for_review_count})`}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-3 w-3 rounded border"
+                    className="h-3 w-3 rounded-md border"
                     style={{ backgroundColor: 'var(--pd-surface)', borderColor: 'var(--pd-border)' }}
                   />
                   {isHi ? 'अदर्शित' : 'Not Visited'}
@@ -785,10 +796,11 @@ export function ExamRunnerPage() {
               </div>
             </div>
 
-            <div className="pd-surface-panel p-4 text-xs space-y-1.5">
-              <p className="font-bold" style={{ color: 'var(--pd-text)' }}>
-                {isHi ? 'परीक्षा अखंडता स्थिति' : 'Integrity Monitor'}
-              </p>
+            <div className="pd-ios-surface p-4 text-xs space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold" style={{ color: 'var(--pd-text)' }}>
+                <ShieldCheckIcon className="h-4 w-4" style={{ color: 'var(--pd-primary)' }} />
+                <span>{isHi ? 'परीक्षा अखंडता स्थिति' : 'Integrity Monitor'}</span>
+              </div>
               <p style={{ color: 'var(--pd-text-muted)' }}>
                 {isHi ? 'उल्लंघन:' : 'Violations logged:'}{' '}
                 <strong
@@ -817,10 +829,12 @@ export function ExamRunnerPage() {
         labelledBy="confirm-submit-title"
       >
         <div className="space-y-4">
-          <h2 id="confirm-submit-title" className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-            {isHi ? 'परीक्षा अंतिम रूप से जमा करें?' : 'Confirm Final Exam Submission'}
-          </h2>
-          <div className="pd-surface-2 grid grid-cols-2 gap-3 p-3.5 text-xs">
+          <div className="pr-10">
+            <h2 id="confirm-submit-title" className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+              {isHi ? 'परीक्षा अंतिम रूप से जमा करें?' : 'Confirm Final Exam Submission'}
+            </h2>
+          </div>
+          <div className="pd-surface-2 grid grid-cols-2 gap-3 rounded-2xl p-4 text-xs">
             <div>
               <p style={{ color: 'var(--pd-text-muted)' }}>{isHi ? 'कुल प्रश्न' : 'Total Questions'}</p>
               <p className="mt-0.5 text-base font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
@@ -846,16 +860,16 @@ export function ExamRunnerPage() {
               </p>
             </div>
           </div>
-          <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
             {isHi ? 'शेष समय:' : 'Remaining time:'}{' '}
             <strong style={{ color: 'var(--pd-text)' }}>{formatDuration(remainingSeconds)}</strong>.{' '}
             {isHi ? 'जमा करने के बाद उत्तर बदले नहीं जा सकते।' : 'Once submitted, responses cannot be modified.'}
           </p>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={() => setShowConfirmModal(false)}>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" size="sm" pill onClick={() => setShowConfirmModal(false)}>
               {isHi ? 'परीक्षा पर लौटें' : 'Return to Exam'}
             </Button>
-            <Button type="button" size="sm" disabled={submitting} onClick={confirmManualSubmit}>
+            <Button type="button" size="sm" pill disabled={submitting} onClick={confirmManualSubmit}>
               {submitting ? (isHi ? 'जमा हो रहा है...' : 'Submitting...') : isHi ? 'हाँ, अभी जमा करें' : 'Confirm Submit'}
             </Button>
           </div>

@@ -13,12 +13,15 @@ import {
   AlertBanner,
   Badge,
   Button,
-  Card,
   EmptyState,
   LoadingState,
   ProgressBar,
 } from '../components/ui/Primitives.tsx'
 import type { SemanticTone } from '../components/ui/Primitives.tsx'
+import {
+  DocumentStackIcon,
+  UploadCloudIcon,
+} from '../components/ui/Icons.tsx'
 
 const MAX_MB = 25
 
@@ -212,28 +215,33 @@ export function DocumentsDashboardPage({
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      <Card panel className="p-6 space-y-5">
-        <div className="space-y-1">
-          <Badge tone="primary">
-            {workspace === 'institute'
-              ? isHi
-                ? 'संस्थान पेपर इंजन'
-                : 'Institute Document Engine'
-              : isHi
-                ? 'PDF से परीक्षा निर्माण'
-                : 'Document-to-Exam Engine'}
-          </Badge>
-          <h1 className="pt-1 text-2xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+    <section className="mx-auto max-w-6xl space-y-5 p-3.5 sm:space-y-6 sm:p-6">
+      <div className="pd-ios-spotlight p-5 sm:p-7 space-y-5">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="primary">
+              <DocumentStackIcon className="h-3.5 w-3.5" />
+              <span>
+                {workspace === 'institute'
+                  ? isHi
+                    ? 'संस्थान पेपर इंजन'
+                    : 'Institute Document Engine'
+                  : isHi
+                    ? 'PDF से परीक्षा निर्माण'
+                    : 'Document-to-Exam Engine'}
+              </span>
+            </Badge>
+          </div>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--pd-text)' }}>
             {workspace === 'institute'
               ? isHi
                 ? `${institutionName || 'संस्थान'} प्रश्न पत्र अपलोड करें`
                 : `Upload ${institutionName || 'Institute'} Question Paper PDF`
               : isHi
-                ? 'प्रश्न पत्र PDF अपलोड करें / Upload Question Paper PDF'
+                ? 'प्रश्न पत्र PDF अपलोड करें'
                 : 'Upload Question Paper PDF'}
           </h1>
-          <p className="text-sm" style={{ color: 'var(--pd-text-muted)' }}>
+          <p className="max-w-2xl text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--pd-text-muted)' }}>
             {isHi
               ? 'टेक्स्ट या स्कैन किए गए PDF अपलोड करें। Prepdesk प्रश्न, विकल्प और उत्तर कुंजी निकालकर समीक्षा के लिए तैयार करेगा।'
               : 'Upload text, scanned, or mixed Hindi/English PDFs. Prepdesk extracts questions, options, diagrams, and answer keys.'}
@@ -263,12 +271,17 @@ export function DocumentsDashboardPage({
                     borderColor: 'var(--pd-primary)',
                     backgroundColor: 'var(--pd-primary-soft)',
                   }
-                : {
-                    borderColor: 'var(--pd-border)',
-                    backgroundColor: 'var(--pd-surface-2)',
-                  }
+                : selectedFile
+                  ? {
+                      borderColor: 'var(--pd-primary-soft-border)',
+                      backgroundColor: 'var(--pd-surface)',
+                    }
+                  : {
+                      borderColor: 'var(--pd-border)',
+                      backgroundColor: 'var(--pd-surface)',
+                    }
             }
-            className="cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition-colors"
+            className="pd-ios-interactive flex cursor-pointer flex-col items-center justify-center rounded-[22px] border-2 border-dashed px-4 py-6 text-center sm:px-6 sm:py-8"
           >
             <input
               ref={fileInputRef}
@@ -280,24 +293,34 @@ export function DocumentsDashboardPage({
                 e.currentTarget.value = ''
               }}
             />
+            <span
+              className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl border"
+              style={{
+                backgroundColor: selectedFile ? 'var(--pd-primary-soft)' : 'var(--pd-surface-2)',
+                borderColor: selectedFile ? 'var(--pd-primary-soft-border)' : 'var(--pd-border)',
+                color: selectedFile ? 'var(--pd-primary-ink)' : 'var(--pd-text-muted)',
+              }}
+            >
+              <UploadCloudIcon className="h-6 w-6" />
+            </span>
             {selectedFile ? (
-              <div className="space-y-1">
-                <p className="text-sm font-bold" style={{ color: 'var(--pd-primary-ink)' }}>
+              <div className="space-y-1 max-w-full">
+                <p className="truncate text-sm font-bold" style={{ color: 'var(--pd-primary-ink)' }}>
                   {selectedFile.name}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
-                  {formatFileSize(selectedFile.size)} · PDF
+                  {formatFileSize(selectedFile.size)} · PDF · {isHi ? 'बदलने के लिए टैप करें' : 'Tap to replace file'}
                 </p>
               </div>
             ) : (
               <div className="space-y-1">
                 <p className="text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
                   {isHi
-                    ? 'PDF को यहाँ खींचें और छोड़ें, या फ़ाइल चुनने के लिए क्लिक करें'
-                    : 'Drag and drop a PDF here, or click to select a file'}
+                    ? 'PDF को यहाँ खींचें और छोड़ें, या फ़ाइल चुनने के लिए टैप करें'
+                    : 'Drag and drop a PDF here, or tap to browse'}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
-                  {isHi ? `अधिकतम आकार: ${MAX_MB} MB` : `Maximum file size: ${MAX_MB} MB`}
+                  {isHi ? `अधिकतम आकार: ${MAX_MB} MB · हिंदी व अंग्रेज़ी OCR समर्थित` : `Maximum size: ${MAX_MB} MB · Hindi & English OCR supported`}
                 </p>
               </div>
             )}
@@ -311,7 +334,7 @@ export function DocumentsDashboardPage({
                 maxLength={240}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={isHi ? 'जैसे SSC CGL 2024 Tier-1' : 'e.g. SSC CGL 2024 Tier-1'}
-                className="pd-input mt-1.5 w-full px-3 py-2 text-sm font-normal"
+                className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
               />
             </label>
             <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
@@ -321,7 +344,7 @@ export function DocumentsDashboardPage({
                 maxLength={200}
                 onChange={(e) => setExamName(e.target.value)}
                 placeholder="UPSC / SSC / BPSC"
-                className="pd-input mt-1.5 w-full px-3 py-2 text-sm font-normal"
+                className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
               />
             </label>
             <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
@@ -333,16 +356,16 @@ export function DocumentsDashboardPage({
                 value={examYear}
                 onChange={(e) => setExamYear(e.target.value)}
                 placeholder="2025"
-                className="pd-input mt-1.5 w-full px-3 py-2 text-sm font-normal"
+                className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
               />
             </label>
           </div>
 
           {uploading && (
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+            <div className="rounded-2xl border p-3.5 space-y-2" style={{ backgroundColor: 'var(--pd-surface)', borderColor: 'var(--pd-border)' }}>
+              <div className="flex justify-between text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
                 <span>{isHi ? 'अपलोड हो रहा है...' : 'Uploading PDF...'}</span>
-                <span className="tabular-nums">{uploadProgress}%</span>
+                <span className="tabular-nums font-bold">{uploadProgress}%</span>
               </div>
               <ProgressBar value={uploadProgress} max={100} tone="primary" height="8px" />
             </div>
@@ -354,35 +377,37 @@ export function DocumentsDashboardPage({
             </AlertBanner>
           )}
 
-          <Button type="submit" disabled={!selectedFile || uploading} size="lg">
-            {uploading
-              ? isHi
-                ? 'अपलोड हो रहा है...'
-                : 'Uploading...'
-              : isHi
-                ? 'PDF अपलोड करें और प्रोसेसिंग शुरू करें'
-                : 'Upload PDF & Start Processing'}
-          </Button>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <Button type="submit" disabled={!selectedFile || uploading} size="lg" pill className="w-full sm:w-auto">
+              {uploading
+                ? isHi
+                  ? 'अपलोड हो रहा है...'
+                  : 'Uploading...'
+                : isHi
+                  ? 'PDF अपलोड करें और प्रोसेसिंग शुरू करें'
+                  : 'Upload PDF & Start Processing'}
+            </Button>
+          </div>
         </form>
-      </Card>
+      </div>
 
-      <Card panel className="p-6 space-y-4">
+      <div className="pd-ios-surface p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
+            <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
               {workspace === 'institute'
                 ? isHi
-                  ? 'संस्थान पेपर सूची / Institute Documents'
+                  ? 'संस्थान पेपर सूची'
                   : 'Institute Question Papers'
                 : isHi
-                  ? 'मेरे अपलोड किए गए पेपर / My Uploaded Papers'
+                  ? 'मेरे अपलोड किए गए पेपर'
                   : 'My Uploaded Papers'}
             </h2>
             <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
               {documents.length} {isHi ? 'दस्तावेज़' : 'documents'}
             </p>
           </div>
-          <Button type="button" variant="secondary" size="sm" onClick={refreshDocuments}>
+          <Button type="button" variant="secondary" size="sm" pill onClick={refreshDocuments}>
             {isHi ? 'रीफ़्रेश' : 'Refresh'}
           </Button>
         </div>
@@ -397,6 +422,7 @@ export function DocumentsDashboardPage({
           <LoadingState message={isHi ? 'दस्तावेज़ लोड हो रहे हैं...' : 'Loading documents...'} rows={3} />
         ) : documents.length === 0 ? (
           <EmptyState
+            icon={<UploadCloudIcon className="h-5 w-5" />}
             title={isHi ? 'अभी कोई PDF अपलोड नहीं किया गया' : 'No PDFs uploaded yet'}
             description={
               isHi
@@ -405,13 +431,16 @@ export function DocumentsDashboardPage({
             }
           />
         ) : (
-          <div className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+          <div className="pd-ios-inset-group divide-y" style={{ borderColor: 'var(--pd-border)' }}>
             {documents.map((doc) => {
               const verifiedRatio = doc.questions_count > 0 ? Math.round((doc.verified_answers_count / doc.questions_count) * 100) : 0
+              const activeStatus = doc.latest_job?.status || doc.status
+              const isProcessing = ['uploaded', 'processing', 'queued'].includes(activeStatus)
+              const canPlay = workspace === 'student' && !['uploaded', 'processing', 'queued', 'failed', 'archived'].includes(activeStatus) && doc.questions_count > 0
               return (
                 <div
                   key={doc.id}
-                  className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
+                  className="pd-ios-inset-row flex flex-col justify-between gap-3.5 p-4 sm:flex-row sm:items-center"
                   style={{ borderColor: 'var(--pd-border)' }}
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -419,7 +448,7 @@ export function DocumentsDashboardPage({
                       <Link
                         to={`${detailBase}/${doc.id}`}
                         className="truncate text-sm font-bold hover:underline sm:text-base"
-                        style={{ color: 'var(--pd-primary)' }}
+                        style={{ color: 'var(--pd-primary-ink)' }}
                       >
                         {doc.title}
                       </Link>
@@ -430,21 +459,21 @@ export function DocumentsDashboardPage({
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
-                      {doc.original_filename} · {doc.page_count} {isHi ? 'पृष्ठ' : 'pages'} ·{' '}
-                      {formatFileSize(doc.file_size_bytes)} · {doc.questions_count}{' '}
-                      {isHi ? 'प्रश्न' : 'questions'} · {doc.verified_answers_count}{' '}
-                      {isHi ? 'उत्तर सत्यापित' : 'verified keys'}
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
+                      <span className="font-medium" style={{ color: 'var(--pd-text)' }}>{doc.original_filename}</span> ·{' '}
+                      {doc.page_count} {isHi ? 'पृष्ठ' : 'pages'} · {formatFileSize(doc.file_size_bytes)} ·{' '}
+                      {doc.questions_count} {isHi ? 'प्रश्न' : 'questions'} ·{' '}
+                      <span className="tabular-nums">{doc.verified_answers_count}</span> {isHi ? 'सत्यापित उत्तर' : 'verified keys'}
                     </p>
                     {doc.questions_count > 0 && (
-                      <div className="flex max-w-xs items-center gap-2">
+                      <div className="flex max-w-xs items-center gap-2.5 pt-0.5">
                         <ProgressBar
                           value={verifiedRatio}
                           max={100}
                           tone={verifiedRatio === 100 ? 'success' : 'primary'}
-                          height="5px"
+                          height="6px"
                         />
-                        <span className="text-[11px] tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                        <span className="text-[11px] font-semibold tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                           {verifiedRatio}%
                         </span>
                       </div>
@@ -454,9 +483,9 @@ export function DocumentsDashboardPage({
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       to={`${detailBase}/${doc.id}`}
-                      className="pd-btn pd-btn-primary px-3.5 py-1.5 text-xs"
+                      className="pd-btn pd-btn-primary min-h-[38px] rounded-full px-4 py-1.5 text-xs"
                     >
-                      {['uploaded', 'processing', 'queued'].includes(doc.latest_job?.status || doc.status)
+                      {isProcessing
                         ? isHi
                           ? 'प्रगति देखें'
                           : 'View status'
@@ -464,32 +493,28 @@ export function DocumentsDashboardPage({
                           ? 'समीक्षा करें'
                           : 'Review'}
                     </Link>
-                    {workspace === 'student' &&
-                      !['uploaded', 'processing', 'queued', 'failed', 'archived'].includes(
-                        doc.latest_job?.status || doc.status,
-                      ) &&
-                      doc.questions_count > 0 && (
-                        <>
-                          <Link
-                            to={`/student/practice?paperId=${doc.id}`}
-                            className="pd-btn pd-btn-secondary px-3 py-1.5 text-xs"
-                          >
-                            {isHi ? 'अभ्यास' : 'Practice'}
-                          </Link>
-                          <Link
-                            to={`/student/exams/paper/${doc.id}`}
-                            className="pd-btn pd-btn-subtle px-3 py-1.5 text-xs"
-                          >
-                            {isHi ? 'परीक्षा' : 'Exam'}
-                          </Link>
-                        </>
-                      )}
+                    {canPlay && (
+                      <>
+                        <Link
+                          to={`/student/practice?paperId=${doc.id}`}
+                          className="pd-btn pd-btn-secondary min-h-[38px] rounded-full px-3.5 py-1.5 text-xs"
+                        >
+                          {isHi ? 'अभ्यास' : 'Practice'}
+                        </Link>
+                        <Link
+                          to={`/student/exams/paper/${doc.id}`}
+                          className="pd-btn pd-btn-subtle min-h-[38px] rounded-full px-3.5 py-1.5 text-xs"
+                        >
+                          {isHi ? 'परीक्षा' : 'Exam'}
+                        </Link>
+                      </>
+                    )}
                     {doc.status === 'failed' && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => handleRetry(doc.id)}>
+                      <Button type="button" variant="secondary" size="sm" pill onClick={() => handleRetry(doc.id)}>
                         {isHi ? 'पुनः प्रयास' : 'Retry'}
                       </Button>
                     )}
-                    <Button type="button" variant="danger" size="sm" onClick={() => handleDelete(doc.id)}>
+                    <Button type="button" variant="danger" size="sm" pill onClick={() => handleDelete(doc.id)}>
                       {isHi ? 'हटाएं' : 'Delete'}
                     </Button>
                   </div>
@@ -498,7 +523,7 @@ export function DocumentsDashboardPage({
             })}
           </div>
         )}
-      </Card>
+      </div>
     </section>
   )
 }

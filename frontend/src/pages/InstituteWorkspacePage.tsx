@@ -11,12 +11,12 @@ import {
   AlertBanner,
   Badge,
   Button,
-  Card,
   EmptyState,
   LoadingState,
   SegmentedTabs,
   StatCard,
 } from '../components/ui/Primitives.tsx'
+import { ArrowLeftIcon, BuildingDeskIcon, SearchIcon, UsersIcon } from '../components/ui/Icons.tsx'
 import { DocumentsDashboardPage } from './DocumentsDashboardPage.tsx'
 
 export function InstituteWorkspacePage() {
@@ -101,8 +101,9 @@ export function InstituteWorkspacePage() {
               ? 'आपके खाते से अभी कोई सक्रिय संस्थान जुड़ा नहीं है। व्यवस्थापक से संस्थान भूमिका असाइन करने को कहें।'
               : 'No active institution membership is currently assigned to your account.')}
         </AlertBanner>
-        <Link to="/student/papers" className="pd-btn pd-btn-secondary inline-flex px-4 py-2 text-xs">
-          {isHi ? '← छात्र कार्यक्षेत्र पर जाएं' : '← Switch to Student Papers'}
+        <Link to="/student/papers" className="pd-btn pd-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs">
+          <ArrowLeftIcon className="h-3.5 w-3.5" />
+          <span>{isHi ? 'छात्र कार्यक्षेत्र पर जाएं' : 'Switch to Student Papers'}</span>
         </Link>
       </div>
     )
@@ -127,19 +128,22 @@ export function InstituteWorkspacePage() {
       : null
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    <div className="mx-auto max-w-6xl space-y-5 p-3.5 sm:space-y-6 sm:p-6">
       {/* Structured Institute Workspace Header */}
-      <Card panel className="p-6 space-y-4">
+      <div className="pd-ios-spotlight p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="primary">{isHi ? 'शिक्षक / संस्थान कार्यक्षेत्र' : 'Teacher & Institute Workspace'}</Badge>
+              <Badge tone="primary">
+                <BuildingDeskIcon className="h-3.5 w-3.5" />
+                <span>{isHi ? 'शिक्षक / संस्थान कार्यक्षेत्र' : 'Teacher & Institute Workspace'}</span>
+              </Badge>
               <Badge tone="violet">{activeInst.role}</Badge>
             </div>
-            <h1 className="pt-1 text-2xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--pd-text)' }}>
               {activeInst.name}
             </h1>
-            <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+            <p className="max-w-2xl text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--pd-text-muted)' }}>
               {isHi
                 ? 'संस्थान-विशिष्ट प्रश्न पत्र अपलोड, बल्क सत्यापन, समयबद्ध परीक्षा सेट और छात्र परिणाम प्रबंधन।'
                 : 'Isolated institution repository for question papers, bulk teacher verification, timed exams, and student results.'}
@@ -152,7 +156,7 @@ export function InstituteWorkspacePage() {
                 value={activeInst.id}
                 onChange={(e) => handleSelectInstitution(e.target.value)}
                 aria-label="Select institution"
-                className="pd-select px-3 py-1.5 text-xs font-semibold"
+                className="pd-select min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-semibold"
               >
                 {institutions.map((inst) => (
                   <option key={inst.id} value={inst.id}>
@@ -168,15 +172,15 @@ export function InstituteWorkspacePage() {
               options={[
                 { value: 'all', label: isHi ? 'सभी अनुभाग' : 'All Sections' },
                 { value: 'documents', label: isHi ? 'पेपर अपलोड' : 'Papers & Upload' },
-                { value: 'exams', label: isHi ? `परीक्षाएं (${exams.length})` : `Exam Sets (${exams.length})` },
+                { value: 'exams', label: isHi ? 'परीक्षा सेट' : 'Exam Sets', count: exams.length },
               ]}
             />
           </div>
         </div>
-      </Card>
+      </div>
 
       {activeTab !== 'exams' && (
-        <div className="-mx-4 sm:-mx-6">
+        <div className="-mx-3.5 sm:-mx-6">
           <DocumentsDashboardPage
             key={activeInst.id}
             workspace="institute"
@@ -187,11 +191,11 @@ export function InstituteWorkspacePage() {
       )}
 
       {activeTab !== 'documents' && (
-        <Card panel className="p-6 space-y-5">
+        <div className="pd-ios-surface p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-                {isHi ? 'तैयार संस्थान परीक्षाएं / Institute Exam Sets' : 'Institute Exam Sets & Student Performance'}
+              <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                {isHi ? 'तैयार संस्थान परीक्षाएं' : 'Institute Exam Sets & Student Performance'}
               </h2>
               <p className="mt-0.5 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
                 {isHi
@@ -199,18 +203,25 @@ export function InstituteWorkspacePage() {
                   : 'Open any verified institute paper to publish a new timed exam set or inspect student attempts.'}
               </p>
             </div>
-            <input
-              type="search"
-              value={examSearch}
-              onChange={(e) => setExamSearch(e.target.value)}
-              placeholder={isHi ? 'परीक्षा खोजें...' : 'Filter exam sets...'}
-              aria-label="Filter institute exam sets"
-              className="pd-input w-full px-3 py-1.5 text-xs sm:w-56"
-            />
+            <div className="relative w-full sm:w-60">
+              <SearchIcon
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: 'var(--pd-text-muted)' }}
+              />
+              <input
+                type="search"
+                value={examSearch}
+                onChange={(e) => setExamSearch(e.target.value)}
+                placeholder={isHi ? 'परीक्षा खोजें...' : 'Filter exam sets...'}
+                aria-label="Filter institute exam sets"
+                className="pd-input min-h-[40px] w-full rounded-full py-1.5 pl-9 pr-3.5 text-xs"
+              />
+            </div>
           </div>
 
           {filteredExams.length === 0 ? (
             <EmptyState
+              icon={<BuildingDeskIcon className="h-5 w-5" />}
               title={isHi ? 'कोई संस्थान परीक्षा सेट नहीं मिला' : 'No institute exam sets match'}
               description={
                 exams.length === 0
@@ -223,64 +234,116 @@ export function InstituteWorkspacePage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--pd-border)' }}>
-              <table className="w-full text-left text-xs">
-                <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
-                  <tr>
-                    <th className="px-4 py-2.5">{isHi ? 'परीक्षा का नाम' : 'Exam Title'}</th>
-                    <th className="px-4 py-2.5 text-right">{isHi ? 'प्रश्न' : 'Questions'}</th>
-                    <th className="px-4 py-2.5 text-right">{isHi ? 'अवधि' : 'Duration'}</th>
-                    <th className="px-4 py-2.5 text-right">{isHi ? 'अंकन' : 'Marking'}</th>
-                    <th className="px-4 py-2.5 text-right">{isHi ? 'कार्रवाई' : 'Actions'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
-                  {filteredExams.map((exam) => (
-                    <tr key={exam.id} style={{ borderColor: 'var(--pd-border)' }}>
-                      <td className="px-4 py-3 font-semibold" style={{ color: 'var(--pd-text)' }}>
+            <>
+              {/* Mobile Cards for Exam Sets */}
+              <div className="pd-ios-inset-group divide-y md:hidden" style={{ borderColor: 'var(--pd-border)' }}>
+                {filteredExams.map((exam) => (
+                  <div
+                    key={`${exam.id}-m`}
+                    className="pd-ios-inset-row p-4 space-y-3"
+                    style={{ borderColor: 'var(--pd-border)' }}
+                  >
+                    <div>
+                      <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
                         {exam.title}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--pd-text)' }}>
-                        {exam.questions_count}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
-                        {exam.duration_seconds ? `${Math.round(exam.duration_seconds / 60)} min` : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
-                        +{exam.correct_marks} / -{exam.wrong_penalty}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-2">
-                          <Button
-                            type="button"
-                            variant="subtle"
-                            size="sm"
-                            onClick={() => handleViewResults(exam.id)}
-                            disabled={loadingResultsFor === exam.id}
-                          >
-                            {loadingResultsFor === exam.id
-                              ? isHi
-                                ? 'लोड हो रहा...'
-                                : 'Loading...'
-                              : isHi
-                                ? 'परिणाम देखें'
-                                : 'View Results'}
-                          </Button>
-                          {exam.question_paper_id && (
-                            <Link
-                              to={`/institute/documents/${exam.question_paper_id}`}
-                              className="pd-btn pd-btn-secondary px-3 py-1.5 text-xs"
-                            >
-                              {isHi ? 'स्रोत पेपर देखें' : 'View Source Paper'}
-                            </Link>
-                          )}
-                        </div>
-                      </td>
+                      </p>
+                      <p className="mt-1 text-xs tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                        {exam.questions_count} {isHi ? 'प्रश्न' : 'Qs'} ·{' '}
+                        {exam.duration_seconds ? `${Math.round(exam.duration_seconds / 60)} min` : '—'} · +
+                        {exam.correct_marks} / -{exam.wrong_penalty}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="subtle"
+                        size="sm"
+                        pill
+                        onClick={() => handleViewResults(exam.id)}
+                        disabled={loadingResultsFor === exam.id}
+                      >
+                        {loadingResultsFor === exam.id
+                          ? isHi
+                            ? 'लोड हो रहा...'
+                            : 'Loading...'
+                          : isHi
+                            ? 'परिणाम देखें'
+                            : 'View Results'}
+                      </Button>
+                      {exam.question_paper_id && (
+                        <Link
+                          to={`/institute/documents/${exam.question_paper_id}`}
+                          className="pd-btn pd-btn-secondary min-h-[38px] rounded-full px-3.5 py-1.5 text-xs"
+                        >
+                          {isHi ? 'स्रोत पेपर देखें' : 'View Source Paper'}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table for Exam Sets */}
+              <div className="hidden overflow-x-auto rounded-2xl border md:block" style={{ borderColor: 'var(--pd-border)' }}>
+                <table className="w-full text-left text-xs">
+                  <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
+                    <tr>
+                      <th className="px-4 py-3">{isHi ? 'परीक्षा का नाम' : 'Exam Title'}</th>
+                      <th className="px-4 py-3 text-right">{isHi ? 'प्रश्न' : 'Questions'}</th>
+                      <th className="px-4 py-3 text-right">{isHi ? 'अवधि' : 'Duration'}</th>
+                      <th className="px-4 py-3 text-right">{isHi ? 'अंकन' : 'Marking'}</th>
+                      <th className="px-4 py-3 text-right">{isHi ? 'कार्रवाई' : 'Actions'}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+                    {filteredExams.map((exam) => (
+                      <tr key={exam.id} style={{ borderColor: 'var(--pd-border)' }}>
+                        <td className="px-4 py-3 font-semibold" style={{ color: 'var(--pd-text)' }}>
+                          {exam.title}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--pd-text)' }}>
+                          {exam.questions_count}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                          {exam.duration_seconds ? `${Math.round(exam.duration_seconds / 60)} min` : '—'}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                          +{exam.correct_marks} / -{exam.wrong_penalty}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex flex-wrap justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="subtle"
+                              size="sm"
+                              pill
+                              onClick={() => handleViewResults(exam.id)}
+                              disabled={loadingResultsFor === exam.id}
+                            >
+                              {loadingResultsFor === exam.id
+                                ? isHi
+                                  ? 'लोड हो रहा...'
+                                  : 'Loading...'
+                                : isHi
+                                  ? 'परिणाम देखें'
+                                  : 'View Results'}
+                            </Button>
+                            {exam.question_paper_id && (
+                              <Link
+                                to={`/institute/documents/${exam.question_paper_id}`}
+                                className="pd-btn pd-btn-secondary min-h-[38px] rounded-full px-3.5 py-1.5 text-xs"
+                              >
+                                {isHi ? 'स्रोत पेपर देखें' : 'View Source Paper'}
+                              </Link>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {resultsError && (
@@ -290,23 +353,35 @@ export function InstituteWorkspacePage() {
           )}
 
           {selectedResults && (
-            <div className="pd-surface-2 space-y-4 p-5">
+            <div className="pd-surface-2 rounded-2xl space-y-4 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold" style={{ color: 'var(--pd-text)' }}>
-                    {selectedResults.title} — {isHi ? 'छात्र परिणाम' : 'Student Results'} ({selectedResults.attempts_count})
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
-                    {isHi ? 'सभी छात्र प्रयासों का वास्तविक मूल्यांकन विवरण' : 'Verified attempt telemetry for this institute exam set'}
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border"
+                    style={{
+                      backgroundColor: 'var(--pd-surface)',
+                      borderColor: 'var(--pd-border)',
+                      color: 'var(--pd-primary-ink)',
+                    }}
+                  >
+                    <UsersIcon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-bold" style={{ color: 'var(--pd-text)' }}>
+                      {selectedResults.title} — {isHi ? 'छात्र परिणाम' : 'Student Results'} ({selectedResults.attempts_count})
+                    </h3>
+                    <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+                      {isHi ? 'सभी छात्र प्रयासों का वास्तविक मूल्यांकन विवरण' : 'Verified attempt telemetry for this institute exam set'}
+                    </p>
+                  </div>
                 </div>
-                <Button type="button" variant="secondary" size="sm" onClick={() => setSelectedResults(null)}>
+                <Button type="button" variant="secondary" size="sm" pill onClick={() => setSelectedResults(null)}>
                   {isHi ? 'बंद करें' : 'Close'}
                 </Button>
               </div>
 
               {selectedResults.attempts_count > 0 && (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <StatCard label={isHi ? 'कुल प्रयास' : 'Total Attempts'} value={selectedResults.attempts_count} tone="primary" />
                   <StatCard
                     label={isHi ? 'औसत स्कोर' : 'Average Score'}
@@ -317,35 +392,34 @@ export function InstituteWorkspacePage() {
                     label={isHi ? 'जमा किए गए' : 'Submitted'}
                     value={selectedResults.results.filter((r) => r.status === 'submitted').length}
                     tone="success"
+                    className="col-span-2 sm:col-span-1"
                   />
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-1.5">
-                {(['all', 'submitted', 'in_progress', 'expired'] as const).map((statusKey) => (
-                  <button
-                    key={statusKey}
-                    type="button"
-                    onClick={() => setResultStatusFilter(statusKey)}
-                    style={
-                      resultStatusFilter === statusKey
-                        ? {
-                            backgroundColor: 'var(--pd-primary)',
-                            color: 'var(--pd-on-primary)',
-                            borderColor: 'var(--pd-primary)',
-                          }
-                        : {
-                            backgroundColor: 'var(--pd-surface)',
-                            color: 'var(--pd-text)',
-                            borderColor: 'var(--pd-border)',
-                          }
-                    }
-                    className="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
-                  >
-                    {statusKey}
-                  </button>
-                ))}
-              </div>
+              <SegmentedTabs
+                ariaLabel="Filter results by status"
+                value={resultStatusFilter}
+                onChange={setResultStatusFilter}
+                options={[
+                  { value: 'all', label: isHi ? 'सभी' : 'All', count: selectedResults.results.length },
+                  {
+                    value: 'submitted',
+                    label: isHi ? 'जमा' : 'Submitted',
+                    count: selectedResults.results.filter((r) => r.status === 'submitted').length,
+                  },
+                  {
+                    value: 'in_progress',
+                    label: isHi ? 'प्रगति में' : 'In Progress',
+                    count: selectedResults.results.filter((r) => r.status === 'in_progress').length,
+                  },
+                  {
+                    value: 'expired',
+                    label: isHi ? 'समय समाप्त' : 'Expired',
+                    count: selectedResults.results.filter((r) => r.status === 'expired').length,
+                  },
+                ]}
+              />
 
               {filteredResults.length === 0 ? (
                 <EmptyState
@@ -356,57 +430,82 @@ export function InstituteWorkspacePage() {
                         ? 'अभी तक किसी छात्र ने यह परीक्षा जमा नहीं की है।'
                         : 'No student attempts have been submitted for this exam yet.'
                       : isHi
-                        ? 'अन्य प्रयास देखने के लिए "all" चुनें।'
-                        : 'Switch filter to all to view other attempt statuses.'
+                        ? 'अन्य प्रयास देखने के लिए "सभी" चुनें।'
+                        : 'Switch filter to All to view other attempt statuses.'
                   }
                 />
               ) : (
-                <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--pd-border)', backgroundColor: 'var(--pd-surface)' }}>
-                  <table className="min-w-full text-left text-xs">
-                    <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
-                      <tr>
-                        <th className="px-3.5 py-2.5">{isHi ? 'छात्र' : 'Student'}</th>
-                        <th className="px-3.5 py-2.5">{isHi ? 'स्थिति' : 'Status'}</th>
-                        <th className="px-3.5 py-2.5">{isHi ? 'कारण' : 'Reason'}</th>
-                        <th className="px-3.5 py-2.5 text-right">{isHi ? 'स्कोर' : 'Score'}</th>
-                        <th className="px-3.5 py-2.5 text-right">C / W / S</th>
-                        <th className="px-3.5 py-2.5 text-right">{isHi ? 'सबमिट समय' : 'Submitted'}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
-                      {filteredResults.map((row) => (
-                        <tr key={row.attempt_id} style={{ borderColor: 'var(--pd-border)' }}>
-                          <td className="px-3.5 py-2.5 font-semibold" style={{ color: 'var(--pd-text)' }}>
+                <>
+                  {/* Mobile Student Result Cards */}
+                  <div className="pd-ios-inset-group divide-y md:hidden" style={{ borderColor: 'var(--pd-border)' }}>
+                    {filteredResults.map((row) => (
+                      <div key={`${row.attempt_id}-m`} className="p-3.5 text-xs space-y-2" style={{ borderColor: 'var(--pd-border)' }}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold" style={{ color: 'var(--pd-text)' }}>
                             {row.student_name || row.student_id.slice(0, 8)}
-                          </td>
-                          <td className="px-3.5 py-2.5">
-                            <Badge tone={row.status === 'submitted' ? 'success' : row.status === 'expired' ? 'error' : 'warning'}>
-                              {row.status}
-                            </Badge>
-                          </td>
-                          <td className="px-3.5 py-2.5" style={{ color: 'var(--pd-text-muted)' }}>
-                            {row.submission_reason || '—'}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
-                            {row.score ?? '—'}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right tabular-nums">
-                            <span style={{ color: 'var(--pd-success-ink)' }}>{row.correct_count}</span> /{' '}
-                            <span style={{ color: 'var(--pd-error-ink)' }}>{row.wrong_count}</span> /{' '}
-                            <span style={{ color: 'var(--pd-text-muted)' }}>{row.skipped_count}</span>
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right" style={{ color: 'var(--pd-text-muted)' }}>
-                            {row.submitted_at ? new Date(row.submitted_at).toLocaleString() : '—'}
-                          </td>
+                          </span>
+                          <Badge tone={row.status === 'submitted' ? 'success' : row.status === 'expired' ? 'error' : 'warning'}>
+                            {row.status}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                          <span>
+                            Score: <strong style={{ color: 'var(--pd-text)' }}>{row.score ?? '—'}</strong> ({row.correct_count}✓ / {row.wrong_count}✗ / {row.skipped_count}–)
+                          </span>
+                          <span>{row.submitted_at ? new Date(row.submitted_at).toLocaleDateString() : row.submission_reason || '—'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Student Result Table */}
+                  <div className="hidden overflow-x-auto rounded-2xl border md:block" style={{ borderColor: 'var(--pd-border)', backgroundColor: 'var(--pd-surface)' }}>
+                    <table className="min-w-full text-left text-xs">
+                      <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
+                        <tr>
+                          <th className="px-3.5 py-2.5">{isHi ? 'छात्र' : 'Student'}</th>
+                          <th className="px-3.5 py-2.5">{isHi ? 'स्थिति' : 'Status'}</th>
+                          <th className="px-3.5 py-2.5">{isHi ? 'कारण' : 'Reason'}</th>
+                          <th className="px-3.5 py-2.5 text-right">{isHi ? 'स्कोर' : 'Score'}</th>
+                          <th className="px-3.5 py-2.5 text-right">C / W / S</th>
+                          <th className="px-3.5 py-2.5 text-right">{isHi ? 'सबमिट समय' : 'Submitted'}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+                        {filteredResults.map((row) => (
+                          <tr key={row.attempt_id} style={{ borderColor: 'var(--pd-border)' }}>
+                            <td className="px-3.5 py-2.5 font-semibold" style={{ color: 'var(--pd-text)' }}>
+                              {row.student_name || row.student_id.slice(0, 8)}
+                            </td>
+                            <td className="px-3.5 py-2.5">
+                              <Badge tone={row.status === 'submitted' ? 'success' : row.status === 'expired' ? 'error' : 'warning'}>
+                                {row.status}
+                              </Badge>
+                            </td>
+                            <td className="px-3.5 py-2.5" style={{ color: 'var(--pd-text-muted)' }}>
+                              {row.submission_reason || '—'}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
+                              {row.score ?? '—'}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right tabular-nums">
+                              <span style={{ color: 'var(--pd-success-ink)' }}>{row.correct_count}</span> /{' '}
+                              <span style={{ color: 'var(--pd-error-ink)' }}>{row.wrong_count}</span> /{' '}
+                              <span style={{ color: 'var(--pd-text-muted)' }}>{row.skipped_count}</span>
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right" style={{ color: 'var(--pd-text-muted)' }}>
+                              {row.submitted_at ? new Date(row.submitted_at).toLocaleString() : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           )}
-        </Card>
+        </div>
       )}
     </div>
   )

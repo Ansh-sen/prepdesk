@@ -11,6 +11,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    allowedHosts: true,
     watch: usePolling ? { usePolling: true } : undefined,
     proxy: {
       '/api': {
@@ -24,6 +25,7 @@ export default defineConfig({
   preview: {
     host: true,
     port: 4173,
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: apiProxyTarget,

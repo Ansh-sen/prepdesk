@@ -25,15 +25,15 @@ import { createInstituteExam } from '../api/institute.ts'
 import { useAuth } from '../auth/context.ts'
 import { AuthenticatedImage } from '../components/AuthenticatedImage.tsx'
 import { PracticeSetupModal } from '../components/PracticeSetupModal.tsx'
-import { SparkleIcon } from '../components/ui/Icons.tsx'
+import { ArrowLeftIcon, SparkleIcon } from '../components/ui/Icons.tsx'
 import {
   AlertBanner,
   Badge,
   Button,
-  Card,
   EmptyState,
   LoadingState,
   ModalShell,
+  SegmentedTabs,
   StatCard,
 } from '../components/ui/Primitives.tsx'
 
@@ -200,7 +200,7 @@ function QuestionReviewCard({
 
   return (
     <article
-      className="pd-surface p-5 space-y-3"
+      className="pd-ios-surface p-4 sm:p-5 space-y-3.5"
       style={{
         borderColor: needsAttention ? 'var(--pd-warning-border)' : 'var(--pd-border)',
       }}
@@ -212,7 +212,7 @@ function QuestionReviewCard({
             checked={selected}
             onChange={() => onToggleSelect(question.id)}
             aria-label={`Select Q${question.source_question_number ?? question.order_index + 1}`}
-            className="h-4 w-4 cursor-pointer rounded"
+            className="h-5 w-5 cursor-pointer rounded-md accent-[#635BFF]"
           />
           <Badge tone="primary">Q{question.source_question_number ?? question.order_index + 1}</Badge>
           {question.section_name && <Badge tone="neutral">{question.section_name}</Badge>}
@@ -246,11 +246,11 @@ function QuestionReviewCard({
 
         <div className="flex items-center gap-2 text-xs">
           {question.extraction_confidence != null && (
-            <span className="tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+            <span className="font-medium tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
               {isHi ? 'विश्वास:' : 'Conf:'} {Math.round(question.extraction_confidence * 100)}%
             </span>
           )}
-          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing((prev) => !prev)}>
+          <Button type="button" variant="secondary" size="sm" pill onClick={() => setEditing((prev) => !prev)}>
             {editing ? (isHi ? 'रद्द करें' : 'Cancel') : isHi ? 'संपादित करें' : 'Edit'}
           </Button>
         </div>
@@ -267,14 +267,14 @@ function QuestionReviewCard({
       )}
 
       {!editing ? (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {question.passage_text && (
-            <div className="pd-surface-2 p-3 text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--pd-text)' }}>
-              <strong>{isHi ? 'गद्यांश / Passage:' : 'Passage:'}</strong> {question.passage_text}
+            <div className="pd-surface-2 rounded-2xl p-3.5 text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--pd-text)' }}>
+              <strong>{isHi ? 'गद्यांश:' : 'Passage:'}</strong> {question.passage_text}
             </div>
           )}
 
-          <p className="max-w-3xl whitespace-pre-wrap text-sm font-medium leading-relaxed" style={{ color: 'var(--pd-text)' }}>
+          <p className="max-w-3xl whitespace-pre-wrap text-sm font-medium leading-relaxed sm:text-[15px]" style={{ color: 'var(--pd-text)' }}>
             {initialText || (
               <span className="italic" style={{ color: 'var(--pd-error-ink)' }}>
                 {isHi ? '(प्रश्न पाठ उपलब्ध नहीं — संपादित करके जोड़ें)' : '(Question text missing — click Edit to fill)'}
@@ -289,7 +289,7 @@ function QuestionReviewCard({
                   key={img.asset_id}
                   src={img.url}
                   alt={`Diagram on page ${img.page ?? question.page_start}`}
-                  className="max-h-60 rounded-lg border object-contain"
+                  className="max-h-60 rounded-2xl border object-contain"
                 />
               ))}
             </div>
@@ -298,6 +298,7 @@ function QuestionReviewCard({
           <div className="grid gap-2 sm:grid-cols-2">
             {question.options.map((opt) => {
               const isSelected = displayAnswerIdx === opt.option_number
+              const labelText = opt.option_label || String.fromCharCode(65 + opt.option_number)
               return (
                 <div
                   key={opt.id}
@@ -314,19 +315,34 @@ function QuestionReviewCard({
                           color: 'var(--pd-text)',
                         }
                   }
-                  className="rounded-lg border px-3 py-2 text-sm"
+                  className="flex items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm"
                 >
-                  <span className="font-semibold">
-                    ({opt.option_label || String.fromCharCode(65 + opt.option_number)})
-                  </span>{' '}
-                  {opt.text_hi || opt.text_en}
+                  <span
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold"
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: 'var(--pd-success)',
+                            backgroundColor: 'var(--pd-success)',
+                            color: '#FFFFFF',
+                          }
+                        : {
+                            borderColor: 'var(--pd-border)',
+                            backgroundColor: 'var(--pd-surface)',
+                            color: 'var(--pd-text-muted)',
+                          }
+                    }
+                  >
+                    {labelText}
+                  </span>
+                  <span className="leading-relaxed">{opt.text_hi || opt.text_en}</span>
                 </div>
               )
             })}
           </div>
 
           <div
-            className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
             style={{ borderColor: 'var(--pd-border)', color: 'var(--pd-text-muted)' }}
           >
             <div>
@@ -356,8 +372,8 @@ function QuestionReviewCard({
               <button
                 type="button"
                 onClick={() => setShowRaw((p) => !p)}
-                className="cursor-pointer font-medium hover:underline"
-                style={{ color: 'var(--pd-primary)' }}
+                className="cursor-pointer rounded-full px-2.5 py-1 font-semibold hover:underline"
+                style={{ color: 'var(--pd-primary-ink)' }}
               >
                 {showRaw ? (isHi ? 'मूल अंश छिपाएं' : 'Hide raw extract') : isHi ? 'मूल निकाला गया अंश देखें' : 'View original extract'}
               </button>
@@ -365,7 +381,7 @@ function QuestionReviewCard({
           </div>
 
           {/* Topic Tag Strip */}
-          <div className="pd-surface-2 flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+          <div className="pd-surface-2 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs">
             <div>
               <strong style={{ color: 'var(--pd-text)' }}>{isHi ? 'विषय वर्गीकरण:' : 'Topic path:'}</strong>{' '}
               {topicMeta?.topic || topicMeta?.subject ? (
@@ -380,7 +396,7 @@ function QuestionReviewCard({
                 </>
               ) : (
                 <span className="italic" style={{ color: 'var(--pd-text-muted)' }}>
-                  {isHi ? 'अवर्गीकृत / Unclassified' : 'Unclassified'}
+                  {isHi ? 'अवर्गीकृत' : 'Unclassified'}
                 </span>
               )}
             </div>
@@ -390,6 +406,7 @@ function QuestionReviewCard({
                   type="button"
                   variant="subtle"
                   size="sm"
+                  pill
                   disabled={topicSaving}
                   onClick={() => saveTopicReview('verified')}
                 >
@@ -400,6 +417,7 @@ function QuestionReviewCard({
                 type="button"
                 variant="secondary"
                 size="sm"
+                pill
                 onClick={() => {
                   setTopicSubject(topicMeta?.subject ?? question.subject_name ?? '')
                   setTopicName(topicMeta?.topic ?? '')
@@ -999,21 +1017,32 @@ function DocumentDetailPageInner({
   const playableQuestionsCount = questions.filter((q) => q.options.length >= 2).length
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    <section className="mx-auto max-w-6xl space-y-5 p-3.5 sm:space-y-6 sm:p-6">
       {/* Header & Action Bar */}
-      <Card panel className="p-6 space-y-4">
+      <div className="pd-ios-spotlight p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <Link to={backPath} className="text-xs font-semibold hover:underline" style={{ color: 'var(--pd-primary)' }}>
-              {workspace === 'institute'
-                ? isHi
-                  ? '← संस्थान पेपर'
-                  : '← Institute Documents'
-                : isHi
-                  ? '← मेरे पेपर'
-                  : '← My papers'}
+          <div className="min-w-0 space-y-1.5">
+            <Link
+              to={backPath}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--pd-surface)',
+                borderColor: 'var(--pd-border)',
+                color: 'var(--pd-primary-ink)',
+              }}
+            >
+              <ArrowLeftIcon className="h-3.5 w-3.5" />
+              <span>
+                {workspace === 'institute'
+                  ? isHi
+                    ? 'संस्थान पेपर'
+                    : 'Institute Documents'
+                  : isHi
+                    ? 'मेरे पेपर'
+                    : 'My Papers'}
+              </span>
             </Link>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--pd-text)' }}>
                 {doc.title}
               </h1>
@@ -1021,7 +1050,7 @@ function DocumentDetailPageInner({
                 {doc.status}
               </Badge>
             </div>
-            <p className="mt-1 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
               {doc.original_filename} · {doc.page_count} {isHi ? 'पृष्ठ' : 'pages'}
               {doc.exam_name ? ` · ${doc.exam_name}` : ''}
               {doc.exam_year ? ` (${doc.exam_year})` : ''}
@@ -1029,38 +1058,40 @@ function DocumentDetailPageInner({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={handleOpenOriginalPdf} disabled={loadingPdf}>
+            <Button type="button" variant="secondary" size="sm" pill onClick={handleOpenOriginalPdf} disabled={loadingPdf}>
               {loadingPdf ? (isHi ? 'PDF खुल रहा है...' : 'Opening PDF...') : isHi ? 'मूल PDF देखें' : 'View PDF'}
             </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={handleRetry} disabled={isRunning}>
+            <Button type="button" variant="secondary" size="sm" pill onClick={handleRetry} disabled={isRunning}>
               {isHi ? 'पुनः प्रोसेस करें' : 'Re-run extraction'}
             </Button>
             {!isRunning && questions.length > 0 && (
               <>
-                <Button type="button" variant="violet" size="sm" onClick={handleClassifyTopics} disabled={classifyingTopics}>
+                <Button type="button" variant="violet" size="sm" pill onClick={handleClassifyTopics} disabled={classifyingTopics}>
                   <SparkleIcon className="h-3.5 w-3.5" />
-                  {classifyingTopics
-                    ? isHi
-                      ? 'वर्गीकरण हो रहा...'
-                      : 'Classifying...'
-                    : isHi
-                      ? 'विषय स्वतः वर्गीकृत करें'
-                      : 'Auto-Classify Topics'}
+                  <span>
+                    {classifyingTopics
+                      ? isHi
+                        ? 'वर्गीकरण हो रहा...'
+                        : 'Classifying...'
+                      : isHi
+                        ? 'विषय स्वतः वर्गीकृत करें'
+                        : 'Auto-Classify Topics'}
+                  </span>
                 </Button>
                 {questions.some((q) => q.topic_metadata?.review_status === 'needs_review' && (q.topic_metadata?.confidence ?? 0) >= 0.72) && (
-                  <Button type="button" variant="subtle" size="sm" onClick={handleBulkVerifyTopics} disabled={classifyingTopics}>
-                    {isHi ? 'उच्च-विश्वास विषय सत्यापित करें' : 'Verify Suggested Topics (≥72%)'}
+                  <Button type="button" variant="subtle" size="sm" pill onClick={handleBulkVerifyTopics} disabled={classifyingTopics}>
+                    {isHi ? 'सुझाए गए विषय सत्यापित करें' : 'Verify Suggested Topics (≥72%)'}
                   </Button>
                 )}
               </>
             )}
             {workspace === 'student' && !isRunning && playableQuestionsCount > 0 && (
               <>
-                <Button type="button" size="sm" onClick={() => setShowPracticeModal(true)}>
-                  {isHi ? 'अभ्यास शुरू करें / Start Practice' : 'Start Practice'}
+                <Button type="button" size="sm" pill onClick={() => setShowPracticeModal(true)}>
+                  {isHi ? 'अभ्यास शुरू करें' : 'Start Practice'}
                 </Button>
-                <Link to={`/student/exams/paper/${doc.id}`} className="pd-btn pd-btn-subtle px-3.5 py-1.5 text-xs">
-                  {isHi ? 'परीक्षा मोड / Exam Mode' : 'Exam Mode'}
+                <Link to={`/student/exams/paper/${doc.id}`} className="pd-btn pd-btn-subtle min-h-[38px] rounded-full px-4 py-1.5 text-xs">
+                  {isHi ? 'परीक्षा मोड' : 'Exam Mode'}
                 </Link>
               </>
             )}
@@ -1068,6 +1099,7 @@ function DocumentDetailPageInner({
               <Button
                 type="button"
                 size="sm"
+                pill
                 onClick={() => {
                   setExamTitle(`${doc.title} Test`)
                   setExamQCount(String(questions.length))
@@ -1079,10 +1111,10 @@ function DocumentDetailPageInner({
             )}
             {!isRunning && questions.length > 0 && doc.status !== 'published' && (
               <>
-                <Button type="button" variant="subtle" size="sm" onClick={handleAcceptAllMatched}>
+                <Button type="button" variant="subtle" size="sm" pill onClick={handleAcceptAllMatched}>
                   {isHi ? 'मिलान उत्तर स्वीकारें' : 'Verify matched keys'}
                 </Button>
-                <Button type="button" size="sm" disabled={finalizing} onClick={handleCompleteReview}>
+                <Button type="button" size="sm" pill disabled={finalizing} onClick={handleCompleteReview}>
                   {finalizing
                     ? isHi
                       ? 'पुष्टि हो रही है...'
@@ -1095,7 +1127,7 @@ function DocumentDetailPageInner({
             )}
           </div>
         </div>
-      </Card>
+      </div>
 
       {error && (
         <AlertBanner tone="error" role="alert">
@@ -1105,17 +1137,20 @@ function DocumentDetailPageInner({
       {banner && <AlertBanner tone="success">{banner}</AlertBanner>}
 
       {isRunning && (
-        <Card panel className="p-6 space-y-4">
-          <div>
-            <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-              {isHi ? 'दस्तावेज़ प्रोसेस हो रहा है...' : 'Processing Document...'}
-            </h2>
-            <p className="mt-1 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
-              {isHi ? 'पृष्ठ:' : 'Pages:'} {job?.processed_pages ?? 0} / {job?.total_pages ?? doc.page_count}
-              {job?.ocr_pages_count ? ` · OCR pages: ${job.ocr_pages_count}` : ''}
-            </p>
+        <div className="pd-ios-surface p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                {isHi ? 'दस्तावेज़ प्रोसेस हो रहा है...' : 'Processing Document...'}
+              </h2>
+              <p className="mt-1 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+                {isHi ? 'पृष्ठ:' : 'Pages:'} {job?.processed_pages ?? 0} / {job?.total_pages ?? doc.page_count}
+                {job?.ocr_pages_count ? ` · OCR pages: ${job.ocr_pages_count}` : ''}
+              </p>
+            </div>
+            <Badge tone="info">{isHi ? 'लाइव प्रगति' : 'Live Progress'}</Badge>
           </div>
-          <ol className="grid gap-2 sm:grid-cols-2">
+          <ol className="grid gap-2.5 sm:grid-cols-2">
             {STAGE_SEQUENCE.map((stage, idx) => {
               const isCurrent = stage.key === job?.current_stage
               const isDone = activeStageIndex > idx
@@ -1140,15 +1175,17 @@ function DocumentDetailPageInner({
                 <li
                   key={stage.key}
                   style={style}
-                  className="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-xs font-semibold sm:text-sm"
+                  className="flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold sm:text-sm"
                 >
-                  <span>{isDone ? '✓' : isCurrent ? '●' : '○'}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px]">
+                    {isDone ? '✓' : isCurrent ? '●' : idx + 1}
+                  </span>
                   <span>{isHi ? stage.hi : stage.en}</span>
                 </li>
               )
             })}
           </ol>
-        </Card>
+        </div>
       )}
 
       {doc.status === 'failed' && job?.safe_error_message && (
@@ -1160,7 +1197,7 @@ function DocumentDetailPageInner({
 
       {!isRunning && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label={isHi ? 'कुल प्रश्न' : 'Total questions'} value={questions.length} tone="primary" />
             <StatCard
               label={isHi ? 'समीक्षा आवश्यक' : 'Needs review'}
@@ -1182,8 +1219,8 @@ function DocumentDetailPageInner({
           )}
 
           {showExamForm && workspace === 'institute' && (
-            <Card panel className="p-5">
-              <form onSubmit={handleCreateInstituteExam} className="space-y-3">
+            <div className="pd-ios-surface p-5">
+              <form onSubmit={handleCreateInstituteExam} className="space-y-3.5">
                 <h2 className="text-sm font-bold" style={{ color: 'var(--pd-text)' }}>
                   {isHi ? 'नया संस्थान परीक्षा सेट बनाएं' : 'Create Institute Exam Set'}
                 </h2>
@@ -1193,7 +1230,7 @@ function DocumentDetailPageInner({
                     value={examTitle}
                     onChange={(e) => setExamTitle(e.target.value)}
                     placeholder={isHi ? 'परीक्षा का नाम' : 'Exam title'}
-                    className="pd-input px-3 py-1.5 text-sm"
+                    className="pd-input px-3.5 py-2 text-sm"
                   />
                   <input
                     type="number"
@@ -1202,7 +1239,7 @@ function DocumentDetailPageInner({
                     value={examQCount}
                     onChange={(e) => setExamQCount(e.target.value)}
                     placeholder={isHi ? 'प्रश्न संख्या' : 'Question count'}
-                    className="pd-input px-3 py-1.5 text-sm"
+                    className="pd-input px-3.5 py-2 text-sm"
                   />
                   <input
                     type="number"
@@ -1211,37 +1248,40 @@ function DocumentDetailPageInner({
                     value={examDurationMin}
                     onChange={(e) => setExamDurationMin(e.target.value)}
                     placeholder={isHi ? 'अवधि (मिनट)' : 'Duration (minutes)'}
-                    className="pd-input px-3 py-1.5 text-sm"
+                    className="pd-input px-3.5 py-2 text-sm"
                   />
                 </div>
-                <div className="flex gap-2">
-                  <Button type="submit" size="sm" disabled={examSaving}>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" size="sm" pill disabled={examSaving}>
                     {examSaving ? (isHi ? 'सहेजा जा रहा है...' : 'Creating...') : isHi ? 'परीक्षा बनाएं' : 'Create Exam'}
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => setShowExamForm(false)}>
+                  <Button type="button" variant="secondary" size="sm" pill onClick={() => setShowExamForm(false)}>
                     {isHi ? 'रद्द करें' : 'Cancel'}
                   </Button>
                 </div>
               </form>
-            </Card>
+            </div>
           )}
 
           {/* Answer-Key Review Section */}
-          <Card className="p-5 space-y-3">
+          <div className="pd-ios-surface p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold" style={{ color: 'var(--pd-text)' }}>
-                {isHi
-                  ? `उत्तर कुंजी समीक्षा / Answer-Key Review (${keyEntries.length})`
-                  : `Answer-Key Review (${keyEntries.length} extracted entries)`}
-              </h2>
-              <button
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold sm:text-base" style={{ color: 'var(--pd-text)' }}>
+                  {isHi
+                    ? `उत्तर कुंजी समीक्षा (${keyEntries.length})`
+                    : `Answer-Key Review (${keyEntries.length})`}
+                </h2>
+              </div>
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
+                pill
                 onClick={() => setShowKeyReview((p) => !p)}
-                className="cursor-pointer text-xs font-semibold hover:underline"
-                style={{ color: 'var(--pd-primary)' }}
               >
                 {showKeyReview ? (isHi ? 'छिपाएं' : 'Collapse') : isHi ? 'विवरण देखें' : 'Show'}
-              </button>
+              </Button>
             </div>
             {showKeyReview && (
               <div>
@@ -1256,72 +1296,95 @@ function DocumentDetailPageInner({
                       : 'Matched answers are shown on individual question cards below.'}
                   </p>
                 ) : (
-                  <div className="max-h-56 overflow-auto rounded-lg border" style={{ borderColor: 'var(--pd-border)' }}>
-                    <table className="w-full text-left text-xs">
-                      <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
-                        <tr>
-                          <th className="px-3 py-2">Q#</th>
-                          <th className="px-3 py-2">{isHi ? 'निकाला गया उत्तर' : 'Extracted Key'}</th>
-                          <th className="px-3 py-2">{isHi ? 'मूल पाठ' : 'Raw Key Text'}</th>
-                          <th className="px-3 py-2">{isHi ? 'पृष्ठ / स्रोत' : 'Page / Source'}</th>
-                          <th className="px-3 py-2">{isHi ? 'विश्वास' : 'Conf'}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
-                        {keyEntries.map((entry, idx) => (
-                          <tr key={`${entry.question_number}-${entry.source_page}-${idx}`} style={{ borderColor: 'var(--pd-border)' }}>
-                            <td className="px-3 py-1.5 font-semibold" style={{ color: 'var(--pd-text)' }}>
-                              Q{entry.question_number}
-                            </td>
-                            <td className="px-3 py-1.5" style={{ color: 'var(--pd-text)' }}>
+                  <>
+                    <div className="grid max-h-60 grid-cols-2 gap-2 overflow-y-auto md:hidden">
+                      {keyEntries.map((entry, idx) => (
+                        <div
+                          key={`${entry.question_number}-${entry.source_page}-${idx}-m`}
+                          className="rounded-xl border p-2.5 text-xs"
+                          style={{ borderColor: 'var(--pd-border)', backgroundColor: 'var(--pd-surface-2)' }}
+                        >
+                          <div className="flex items-center justify-between font-bold" style={{ color: 'var(--pd-text)' }}>
+                            <span>Q{entry.question_number}</span>
+                            <span style={{ color: 'var(--pd-primary-ink)' }}>
                               {entry.option_index != null
                                 ? optionBadgeLabel(entry.option_index, entry.option_label)
-                                : `Invalid (${entry.option_label})`}
-                            </td>
-                            <td className="max-w-xs truncate px-3 py-1.5" style={{ color: 'var(--pd-text-muted)' }} title={entry.raw_line || ''}>
-                              {entry.raw_line || entry.option_label}
-                            </td>
-                            <td className="px-3 py-1.5" style={{ color: 'var(--pd-text-muted)' }}>
-                              p.{entry.source_page} · {entry.source_kind}
-                            </td>
-                            <td className="px-3 py-1.5 tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
-                              {Math.round((entry.confidence ?? 0) * 100)}%
-                            </td>
+                                : entry.option_label}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate text-[11px]" style={{ color: 'var(--pd-text-muted)' }}>
+                            p.{entry.source_page} · {Math.round((entry.confidence ?? 0) * 100)}%
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="hidden max-h-56 overflow-auto rounded-2xl border md:block" style={{ borderColor: 'var(--pd-border)' }}>
+                      <table className="w-full text-left text-xs">
+                        <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
+                          <tr>
+                            <th className="px-3.5 py-2.5">Q#</th>
+                            <th className="px-3.5 py-2.5">{isHi ? 'निकाला गया उत्तर' : 'Extracted Key'}</th>
+                            <th className="px-3.5 py-2.5">{isHi ? 'मूल पाठ' : 'Raw Key Text'}</th>
+                            <th className="px-3.5 py-2.5">{isHi ? 'पृष्ठ / स्रोत' : 'Page / Source'}</th>
+                            <th className="px-3.5 py-2.5">{isHi ? 'विश्वास' : 'Conf'}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+                          {keyEntries.map((entry, idx) => (
+                            <tr key={`${entry.question_number}-${entry.source_page}-${idx}`} style={{ borderColor: 'var(--pd-border)' }}>
+                              <td className="px-3.5 py-2 font-semibold" style={{ color: 'var(--pd-text)' }}>
+                                Q{entry.question_number}
+                              </td>
+                              <td className="px-3.5 py-2" style={{ color: 'var(--pd-text)' }}>
+                                {entry.option_index != null
+                                  ? optionBadgeLabel(entry.option_index, entry.option_label)
+                                  : `Invalid (${entry.option_label})`}
+                              </td>
+                              <td className="max-w-xs truncate px-3.5 py-2" style={{ color: 'var(--pd-text-muted)' }} title={entry.raw_line || ''}>
+                                {entry.raw_line || entry.option_label}
+                              </td>
+                              <td className="px-3.5 py-2" style={{ color: 'var(--pd-text-muted)' }}>
+                                p.{entry.source_page} · {entry.source_kind}
+                              </td>
+                              <td className="px-3.5 py-2 tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                                {Math.round((entry.confidence ?? 0) * 100)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             )}
-          </Card>
+          </div>
 
           {/* Bulk Verification Controls */}
           {questions.length > 0 && (
-            <Card className="p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="pd-ios-surface p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="font-semibold" style={{ color: 'var(--pd-text)' }}>
+                  <span className="mr-1 font-semibold" style={{ color: 'var(--pd-text)' }}>
                     {isHi ? `चयनित (${selectedIds.size}):` : `Selected (${selectedIds.size}):`}
                   </span>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => selectByPreset('all')}>
+                  <Button type="button" variant="secondary" size="sm" pill onClick={() => selectByPreset('all')}>
                     {isHi ? 'सभी चुनें' : 'Select All'}
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => selectByPreset('valid_matched')}>
+                  <Button type="button" variant="secondary" size="sm" pill onClick={() => selectByPreset('valid_matched')}>
                     {isHi ? 'मान्य उत्तर मिलान' : 'Valid Matched'}
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => selectByPreset('high_conf')}>
+                  <Button type="button" variant="secondary" size="sm" pill onClick={() => selectByPreset('high_conf')}>
                     {isHi ? 'उच्च विश्वास ≥80%' : 'High Conf ≥80%'}
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => selectByPreset('zero_warnings')}>
+                  <Button type="button" variant="secondary" size="sm" pill onClick={() => selectByPreset('zero_warnings')}>
                     {isHi ? 'बिना चेतावनी' : 'Zero Warnings'}
                   </Button>
                   {selectedIds.size > 0 && (
                     <button
                       type="button"
                       onClick={() => selectByPreset('clear')}
-                      className="cursor-pointer px-2 text-xs hover:underline"
+                      className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium hover:underline"
                       style={{ color: 'var(--pd-text-muted)' }}
                     >
                       {isHi ? 'साफ़ करें' : 'Clear'}
@@ -1333,6 +1396,7 @@ function DocumentDetailPageInner({
                   <Button
                     type="button"
                     size="sm"
+                    pill
                     disabled={bulkLoading}
                     onClick={() => handleBulkVerify('verify_matched')}
                   >
@@ -1348,6 +1412,7 @@ function DocumentDetailPageInner({
                     type="button"
                     variant="secondary"
                     size="sm"
+                    pill
                     disabled={bulkLoading}
                     onClick={() => handleBulkVerify('mark_no_key')}
                   >
@@ -1372,50 +1437,37 @@ function DocumentDetailPageInner({
                   </ul>
                 </AlertBanner>
               )}
-            </Card>
+            </div>
           )}
 
-          {/* Filter Pills */}
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['all', isHi ? `सभी (${questions.length})` : `All (${questions.length})`],
-                [
-                  'needs_review',
-                  isHi
-                    ? `समीक्षा आवश्यक (${questions.filter((q) => q.verification_status === 'needs_review' || q.verification_status === 'failed').length})`
-                    : `Needs review (${questions.filter((q) => q.verification_status === 'needs_review' || q.verification_status === 'failed').length})`,
-                ],
-                [
-                  'missing_key',
-                  isHi
-                    ? `बिना उत्तर (${questions.filter((q) => q.verified_option_number == null && q.candidate_option_number == null).length})`
-                    : `Missing answer (${questions.filter((q) => q.verified_option_number == null && q.candidate_option_number == null).length})`,
-                ],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                style={
-                  filter === key
-                    ? {
-                        backgroundColor: 'var(--pd-primary)',
-                        color: 'var(--pd-on-primary)',
-                        borderColor: 'var(--pd-primary)',
-                      }
-                    : {
-                        backgroundColor: 'var(--pd-surface)',
-                        color: 'var(--pd-text)',
-                        borderColor: 'var(--pd-border)',
-                      }
-                }
-                className="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors"
-              >
-                {label}
-              </button>
-            ))}
+          {/* Unified iOS Segmented Filter Control */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedTabs
+              ariaLabel={isHi ? 'प्रश्न फ़िल्टर' : 'Question filters'}
+              value={filter}
+              onChange={setFilter}
+              options={[
+                {
+                  value: 'all',
+                  label: isHi ? 'सभी' : 'All',
+                  count: questions.length,
+                },
+                {
+                  value: 'needs_review',
+                  label: isHi ? 'समीक्षा आवश्यक' : 'Needs Review',
+                  count: questions.filter(
+                    (q) => q.verification_status === 'needs_review' || q.verification_status === 'failed',
+                  ).length,
+                },
+                {
+                  value: 'missing_key',
+                  label: isHi ? 'बिना उत्तर' : 'Missing Answer',
+                  count: questions.filter(
+                    (q) => q.verified_option_number == null && q.candidate_option_number == null,
+                  ).length,
+                },
+              ]}
+            />
           </div>
 
           {filteredQuestions.length === 0 ? (
@@ -1481,24 +1533,24 @@ function DocumentDetailPageInner({
         labelledBy="original-pdf-title"
       >
         {pdfPreviewUrl && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-3.5 pr-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
               <h2 id="original-pdf-title" className="truncate text-base font-bold" style={{ color: 'var(--pd-text)' }}>
                 {doc.original_filename}
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={pdfPreviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pd-btn pd-btn-secondary px-3 py-1.5 text-xs"
+                  className="pd-btn pd-btn-secondary min-h-[38px] rounded-full px-3.5 py-1.5 text-xs"
                 >
                   {isHi ? 'नए टैब में खोलें' : 'Open in new tab'}
                 </a>
                 <a
                   href={pdfPreviewUrl}
                   download={doc.original_filename}
-                  className="pd-btn pd-btn-subtle px-3 py-1.5 text-xs"
+                  className="pd-btn pd-btn-subtle min-h-[38px] rounded-full px-3.5 py-1.5 text-xs"
                 >
                   {isHi ? 'डाउनलोड' : 'Download'}
                 </a>
@@ -1506,6 +1558,7 @@ function DocumentDetailPageInner({
                   type="button"
                   variant="secondary"
                   size="sm"
+                  pill
                   onClick={() => {
                     setPdfPreviewUrl((prev) => {
                       if (prev) URL.revokeObjectURL(prev)
@@ -1520,7 +1573,7 @@ function DocumentDetailPageInner({
             <iframe
               src={pdfPreviewUrl}
               title={doc.original_filename}
-              className="h-[72vh] w-full rounded-lg border"
+              className="h-[70vh] w-full rounded-2xl border"
               style={{ borderColor: 'var(--pd-border)', backgroundColor: '#fff' }}
             />
           </div>

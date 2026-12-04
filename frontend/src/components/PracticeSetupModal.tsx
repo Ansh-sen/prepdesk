@@ -130,10 +130,10 @@ export function PracticeSetupModal({
           <div className="space-y-4">
             <div>
               <p
-                className="mb-2 text-xs font-semibold uppercase tracking-wide"
+                className="mb-2 text-xs font-semibold tracking-tight"
                 style={{ color: 'var(--pd-text-muted)' }}
               >
-                {isHi ? 'प्रश्न क्रम / Selection Order' : 'Question Order & Filter'}
+                {isHi ? 'प्रश्न क्रम / चयन विधि' : 'Question Order & Filter'}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {(
@@ -188,7 +188,7 @@ export function PracticeSetupModal({
                               color: 'var(--pd-text)',
                             }
                       }
-                      className="cursor-pointer rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                      className="pd-ios-interactive min-h-[44px] cursor-pointer rounded-2xl border px-3.5 py-2.5 text-left text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {modeOpt.label}
                     </button>
@@ -200,7 +200,7 @@ export function PracticeSetupModal({
             <div>
               {((eligibility.total_playable_questions ?? eligibility.available_questions) > eligibility.available_questions ||
                 includeUnverified) && (
-                <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
+                <label className="mb-3 flex cursor-pointer items-center gap-2.5 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
                   <input
                     type="checkbox"
                     checked={includeUnverified}
@@ -208,6 +208,7 @@ export function PracticeSetupModal({
                       setLoading(true)
                       setIncludeUnverified(e.target.checked)
                     }}
+                    className="h-4 w-4 rounded accent-[#635BFF]"
                   />
                   <span>
                     {isHi
@@ -217,14 +218,14 @@ export function PracticeSetupModal({
                 </label>
               )}
               <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="font-semibold uppercase tracking-wide" style={{ color: 'var(--pd-text-muted)' }}>
+                <span className="font-semibold tracking-tight" style={{ color: 'var(--pd-text-muted)' }}>
                   {isHi ? 'प्रश्नों की संख्या' : 'Number of Questions'}
                 </span>
-                <span style={{ color: 'var(--pd-text-muted)' }}>
+                <span className="font-medium tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                   {isHi ? `अधिकतम ${maxForMode}` : `Max ${maxForMode}`}
                 </span>
               </div>
-              <div className="mb-2 flex flex-wrap gap-2">
+              <div className="mb-2.5 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setQuestionCount(String(maxForMode))}
@@ -241,7 +242,7 @@ export function PracticeSetupModal({
                           color: 'var(--pd-text)',
                         }
                   }
-                  className="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
+                  className="min-h-[36px] cursor-pointer rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors"
                 >
                   {isHi ? `सभी (${maxForMode})` : `All (${maxForMode})`}
                 </button>
@@ -263,7 +264,7 @@ export function PracticeSetupModal({
                             color: 'var(--pd-text)',
                           }
                     }
-                    className="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
+                    className="min-h-[36px] cursor-pointer rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors tabular-nums"
                   >
                     {n}
                   </button>
@@ -276,7 +277,7 @@ export function PracticeSetupModal({
                 value={questionCount}
                 onChange={(e) => setQuestionCount(e.target.value)}
                 aria-label="Custom question count"
-                className="pd-input w-full px-3 py-2 text-sm"
+                className="pd-input w-full px-3.5 py-2 text-sm"
               />
             </div>
 
@@ -286,11 +287,11 @@ export function PracticeSetupModal({
               </AlertBanner>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button type="button" variant="secondary" size="sm" pill onClick={onClose}>
                 {isHi ? 'रद्द करें' : 'Cancel'}
               </Button>
-              <Button type="button" size="md" disabled={starting || maxForMode < 1} onClick={handleStart}>
+              <Button type="button" size="md" pill disabled={starting || maxForMode < 1} onClick={handleStart}>
                 {starting
                   ? isHi
                     ? 'सत्र शुरू हो रहा है...'

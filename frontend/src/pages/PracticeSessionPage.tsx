@@ -4,12 +4,11 @@ import { getPracticeSession, savePracticeAnswer, submitPracticeSession } from '.
 import type { PracticeQuestionItem, PracticeSessionDetail } from '../api/practice.ts'
 import { useAuth } from '../auth/context.ts'
 import { AuthenticatedImage } from '../components/AuthenticatedImage.tsx'
-import { CheckCircleIcon } from '../components/ui/Icons.tsx'
+import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon } from '../components/ui/Icons.tsx'
 import {
   AlertBanner,
   Badge,
   Button,
-  Card,
   LoadingState,
   ProgressBar,
   StatCard,
@@ -123,15 +122,24 @@ export function PracticeSessionPage() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    <section className="mx-auto max-w-6xl space-y-5 p-3.5 sm:space-y-6 sm:p-6">
       {/* Header & Progress Bar */}
-      <Card panel className="p-5 space-y-3">
+      <div className="pd-ios-spotlight p-4 sm:p-6 space-y-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <Link to="/student/practice" className="text-xs font-semibold hover:underline" style={{ color: 'var(--pd-primary)' }}>
-              {isHi ? '← मेरे अभ्यास सत्र' : '← My Practice Sessions'}
+          <div className="min-w-0 space-y-1.5">
+            <Link
+              to="/student/practice"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--pd-surface)',
+                borderColor: 'var(--pd-border)',
+                color: 'var(--pd-primary-ink)',
+              }}
+            >
+              <ArrowLeftIcon className="h-3.5 w-3.5" />
+              <span>{isHi ? 'मेरे अभ्यास सत्र' : 'My Practice Sessions'}</span>
             </Link>
-            <h1 className="text-xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+            <h1 className="text-lg font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--pd-text)' }}>
               {session.paper_title}
             </h1>
             <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
@@ -141,12 +149,12 @@ export function PracticeSessionPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Badge tone="primary">
               {session.answered_count}/{session.selected_count} {isHi ? 'उत्तरित' : 'Answered'} ({progressPct}%)
             </Badge>
             {!isSubmitted && (
-              <Button type="button" size="sm" disabled={submitting} onClick={handleSubmit}>
+              <Button type="button" size="sm" pill disabled={submitting} onClick={handleSubmit}>
                 {submitting
                   ? isHi
                     ? 'जमा हो रहा है...'
@@ -165,7 +173,7 @@ export function PracticeSessionPage() {
           height="6px"
           label="Practice completion progress"
         />
-      </Card>
+      </div>
 
       {error && (
         <AlertBanner tone="error" role="alert">
@@ -175,44 +183,45 @@ export function PracticeSessionPage() {
 
       {/* Animated Success Completion Feedback */}
       {isSubmitted && (
-        <Card panel className="pd-success-pop p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+        <div className="pd-ios-surface pd-success-pop p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3">
               <span
-                className="flex h-9 w-9 items-center justify-center rounded-full"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
                 style={{ backgroundColor: 'var(--pd-success-soft)', color: 'var(--pd-success-ink)' }}
               >
                 <CheckCircleIcon className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-                  {isHi ? 'अभ्यास सत्र पूर्ण! / Practice Completed' : 'Practice Session Completed'}
+                <h2 className="text-base font-bold sm:text-lg" style={{ color: 'var(--pd-text)' }}>
+                  {isHi ? 'अभ्यास सत्र पूर्ण!' : 'Practice Session Completed'}
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
                   {isHi ? 'नीचे हर प्रश्न की व्याख्या व सही उत्तर की समीक्षा करें।' : 'Review each question, your response, and explanations below.'}
                 </p>
               </div>
             </div>
-            <Link to="/student/progress" className="pd-btn pd-btn-subtle px-3 py-1.5 text-xs">
-              {isHi ? 'प्रगति डैशबोर्ड →' : 'Progress Dashboard →'}
+            <Link to="/student/progress" className="pd-btn pd-btn-subtle min-h-[38px] rounded-full px-4 py-1.5 text-xs">
+              <span>{isHi ? 'प्रगति डैशबोर्ड' : 'Progress Dashboard'}</span>
+              <ArrowRightIcon className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <StatCard label={isHi ? 'स्कोर' : 'Score'} value={session.score ?? 0} tone="primary" />
             <StatCard label={isHi ? 'सही' : 'Correct'} value={session.correct_count ?? 0} tone="success" />
             <StatCard label={isHi ? 'गलत' : 'Wrong'} value={session.wrong_count ?? 0} tone="error" />
             <StatCard label={isHi ? 'छोड़े गए' : 'Skipped'} value={session.skipped_count ?? 0} tone="neutral" />
             <StatCard label={isHi ? 'बिना कुंजी' : 'Unscored (No Key)'} value={session.unscored_count} tone="warning" />
           </div>
-        </Card>
+        </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Main Comfortable Reading Column */}
         <div className="lg:col-span-8">
           {activeQuestion && (
-            <article key={activeQuestion.question_id} className="pd-surface-panel pd-card-enter p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--pd-border)' }}>
+            <article key={activeQuestion.question_id} className="pd-ios-surface pd-card-enter p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3.5" style={{ borderColor: 'var(--pd-border)' }}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="primary">
                     {isHi ? `प्रश्न ${currentIdx + 1} / ${session.selected_count}` : `Question ${currentIdx + 1} of ${session.selected_count}`}
@@ -227,7 +236,7 @@ export function PracticeSessionPage() {
               </div>
 
               {activeQuestion.passage_text && (
-                <div className="pd-surface-2 p-4 text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--pd-text)' }}>
+                <div className="pd-surface-2 rounded-2xl p-4 text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--pd-text)' }}>
                   <p className="mb-1.5 font-semibold" style={{ color: 'var(--pd-text-muted)' }}>
                     {isHi ? 'गद्यांश / निर्देश:' : 'Passage / Directions:'}
                   </p>
@@ -246,7 +255,7 @@ export function PracticeSessionPage() {
                       key={img.asset_id}
                       src={img.url}
                       alt="Question diagram"
-                      className="max-h-64 rounded-lg border"
+                      className="max-h-64 rounded-2xl border"
                     />
                   ))}
                 </div>
@@ -311,7 +320,7 @@ export function PracticeSessionPage() {
                       disabled={isSubmitted || savingOption}
                       onClick={() => selectOption(opt.option_number)}
                       style={cardStyle}
-                      className="pd-palette-tile flex w-full cursor-pointer items-start gap-3.5 rounded-xl border p-3.5 text-left text-sm disabled:cursor-default"
+                      className="pd-choice-card flex min-h-[48px] w-full cursor-pointer items-start gap-3.5 rounded-2xl border p-3.5 text-left text-sm disabled:cursor-default"
                     >
                       <span
                         style={chipStyle}
@@ -328,7 +337,7 @@ export function PracticeSessionPage() {
               </div>
 
               {(activeQuestion.selected_option_number != null || isSubmitted) && (
-                <div className="pd-surface-2 space-y-2 p-4 text-xs">
+                <div className="pd-surface-2 space-y-2 rounded-2xl p-4 text-xs">
                   {!activeQuestion.has_verified_key ? (
                     <p className="font-semibold" style={{ color: 'var(--pd-warning-ink)' }}>
                       {isHi
@@ -364,17 +373,19 @@ export function PracticeSessionPage() {
                   type="button"
                   variant="secondary"
                   size="sm"
+                  pill
                   disabled={currentIdx === 0}
                   onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
                 >
-                  {isHi ? '← पिछला प्रश्न' : '← Previous'}
+                  <ArrowLeftIcon className="h-3.5 w-3.5" />
+                  <span>{isHi ? 'पिछला प्रश्न' : 'Previous'}</span>
                 </Button>
                 {!isSubmitted && activeQuestion.selected_option_number != null && (
                   <button
                     type="button"
                     disabled={savingOption}
                     onClick={() => selectOption(null)}
-                    className="cursor-pointer text-xs font-medium hover:underline"
+                    className="cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium hover:underline"
                     style={{ color: 'var(--pd-text-muted)' }}
                   >
                     {isHi ? 'चयन साफ़ करें' : 'Clear response'}
@@ -383,10 +394,12 @@ export function PracticeSessionPage() {
                 <Button
                   type="button"
                   size="sm"
+                  pill
                   disabled={currentIdx >= session.questions.length - 1}
                   onClick={() => setCurrentIdx((i) => Math.min(session.questions.length - 1, i + 1))}
                 >
-                  {isHi ? 'अगला प्रश्न →' : 'Next →'}
+                  <span>{isHi ? 'अगला प्रश्न' : 'Next'}</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </article>
@@ -395,17 +408,17 @@ export function PracticeSessionPage() {
 
         {/* Question Navigator Sidebar */}
         <aside className="lg:col-span-4">
-          <Card panel className="sticky top-20 p-5 space-y-4">
+          <div className="pd-ios-surface lg:sticky lg:top-20 p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold" style={{ color: 'var(--pd-text)' }}>
+              <h2 className="text-sm font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
                 {isHi ? 'प्रश्न संख्या नेविगेटर' : 'Question Navigator'}
               </h2>
-              <span className="text-xs tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+              <span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                 {session.answered_count}/{session.selected_count}
               </span>
             </div>
 
-            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
+            <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto p-0.5 sm:grid-cols-8 lg:max-h-[42vh] lg:grid-cols-5">
               {session.questions.map((q, idx) => {
                 const isCurrent = idx === currentIdx
                 let tileStyle = {
@@ -444,7 +457,7 @@ export function PracticeSessionPage() {
                       ...tileStyle,
                       boxShadow: isCurrent ? '0 0 0 2px var(--pd-primary)' : undefined,
                     }}
-                    className={`pd-palette-tile cursor-pointer rounded-lg border py-1.5 text-xs tabular-nums ${
+                    className={`pd-palette-tile min-h-[36px] cursor-pointer rounded-xl border py-1 text-xs tabular-nums ${
                       isCurrent ? 'font-bold' : 'font-medium'
                     }`}
                   >
@@ -456,23 +469,23 @@ export function PracticeSessionPage() {
 
             <div className="grid grid-cols-2 gap-2 border-t pt-3 text-xs" style={{ borderColor: 'var(--pd-border)', color: 'var(--pd-text-muted)' }}>
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded border" style={{ backgroundColor: 'var(--pd-success-soft)', borderColor: 'var(--pd-success)' }} />
+                <span className="h-3 w-3 rounded-md border" style={{ backgroundColor: 'var(--pd-success-soft)', borderColor: 'var(--pd-success)' }} />
                 {isHi ? 'सही' : 'Correct'}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded border" style={{ backgroundColor: 'var(--pd-error-soft)', borderColor: 'var(--pd-error)' }} />
+                <span className="h-3 w-3 rounded-md border" style={{ backgroundColor: 'var(--pd-error-soft)', borderColor: 'var(--pd-error)' }} />
                 {isHi ? 'गलत' : 'Incorrect'}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded border" style={{ backgroundColor: 'var(--pd-warning-soft)', borderColor: 'var(--pd-warning)' }} />
+                <span className="h-3 w-3 rounded-md border" style={{ backgroundColor: 'var(--pd-warning-soft)', borderColor: 'var(--pd-warning)' }} />
                 {isHi ? 'बिना कुंजी' : 'Unscored'}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded border" style={{ backgroundColor: 'var(--pd-surface)', borderColor: 'var(--pd-border)' }} />
+                <span className="h-3 w-3 rounded-md border" style={{ backgroundColor: 'var(--pd-surface)', borderColor: 'var(--pd-border)' }} />
                 {isHi ? 'अनउत्तरित' : 'Unanswered'}
               </span>
             </div>
-          </Card>
+          </div>
         </aside>
       </div>
     </section>

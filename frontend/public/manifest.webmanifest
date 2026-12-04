@@ -1,0 +1,63 @@
+{
+  "id": "/",
+  "name": "Prepdesk — Exam Intelligence & Practice",
+  "short_name": "Prepdesk",
+  "description": "AI-assisted competitive exam preparation, PDF-to-exam engine, guided practice, and topic analytics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F7F8FC",
+  "theme_color": "#635BFF",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "My Papers",
+      "short_name": "Papers",
+      "description": "Upload question paper PDFs and review extracted questions",
+      "url": "/student/papers",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Practice Mode",
+      "short_name": "Practice",
+      "description": "Guided question practice with instant explanations",
+      "url": "/student/practice",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Exam Mode",
+      "short_name": "Exams",
+      "description": "Timed exam simulation and performance reports",
+      "url": "/student/exams",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

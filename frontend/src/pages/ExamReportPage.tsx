@@ -5,15 +5,15 @@ import type { ExamPerformanceReport } from '../api/exams.ts'
 import { startPracticeSession } from '../api/practice.ts'
 import { useAuth } from '../auth/context.ts'
 import { AuthenticatedImage } from '../components/AuthenticatedImage.tsx'
-import { SparkleIcon } from '../components/ui/Icons.tsx'
+import { ArrowLeftIcon, ArrowRightIcon, ClockIcon, ShieldCheckIcon, SparkleIcon } from '../components/ui/Icons.tsx'
 import {
   AlertBanner,
   Badge,
   Button,
-  Card,
   EmptyState,
   LoadingState,
   ProgressBar,
+  SegmentedTabs,
   StatCard,
 } from '../components/ui/Primitives.tsx'
 
@@ -102,18 +102,27 @@ export function ExamReportPage() {
   })
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    <section className="mx-auto max-w-6xl space-y-5 p-3.5 sm:space-y-6 sm:p-6">
       {/* Header & Overall Summary (Section A) */}
-      <Card panel className="p-6 space-y-5">
+      <div className="pd-ios-spotlight p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <Link to="/student/exams" className="text-xs font-semibold hover:underline" style={{ color: 'var(--pd-primary)' }}>
-              {isHi ? '← परीक्षा केंद्र' : '← Exam Mode'}
+          <div className="min-w-0 space-y-1.5">
+            <Link
+              to="/student/exams"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--pd-surface)',
+                borderColor: 'var(--pd-border)',
+                color: 'var(--pd-primary-ink)',
+              }}
+            >
+              <ArrowLeftIcon className="h-3.5 w-3.5" />
+              <span>{isHi ? 'परीक्षा केंद्र' : 'Exam Mode'}</span>
             </Link>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--pd-text)' }}>
               {report.exam_title}
             </h1>
-            <p className="mt-1 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
               {report.submitted_at ? new Date(report.submitted_at).toLocaleString() : ''} · Submission:{' '}
               <strong style={{ color: 'var(--pd-text)' }}>{overall.submission_reason}</strong> · Duration:{' '}
               <strong style={{ color: 'var(--pd-text)' }}>
@@ -121,12 +130,13 @@ export function ExamReportPage() {
               </strong>
             </p>
           </div>
-          <Link to="/student/progress" className="pd-btn pd-btn-subtle px-3.5 py-2 text-xs">
-            {isHi ? 'छात्र प्रगति डैशबोर्ड →' : 'Progress Dashboard →'}
+          <Link to="/student/progress" className="pd-btn pd-btn-subtle min-h-[38px] rounded-full px-4 py-1.5 text-xs">
+            <span>{isHi ? 'छात्र प्रगति डैशबोर्ड' : 'Progress Dashboard'}</span>
+            <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <StatCard
             label={isHi ? 'कुल स्कोर' : 'Total Score'}
             value={`${overall.awarded_score} / ${overall.max_possible_score}`}
@@ -149,14 +159,14 @@ export function ExamReportPage() {
         <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
           <strong style={{ color: 'var(--pd-text)' }}>{isHi ? 'सटीकता परिभाषा:' : 'Accuracy basis:'}</strong> {overall.accuracy_definition}.
         </p>
-      </Card>
+      </div>
 
-      {/* Section B: Riiid Topic-Wise Visual Breakdown & Table */}
-      <Card panel className="p-6 space-y-5">
+      {/* Section B: Riiid Topic-Wise Visual Breakdown & Responsive Table/Cards */}
+      <div className="pd-ios-surface p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-              {isHi ? 'विषयवार प्रदर्शन / Topic-Wise Performance' : 'Topic-Wise Performance'}
+            <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+              {isHi ? 'विषयवार प्रदर्शन' : 'Topic-Wise Performance'}
             </h2>
             <p className="mt-0.5 text-xs" style={{ color: 'var(--pd-text-muted)' }}>
               Total: <strong>{topic_coverage.total_questions}</strong> · Classified:{' '}
@@ -172,7 +182,7 @@ export function ExamReportPage() {
               <select
                 value={topicSort}
                 onChange={(e) => setTopicSort(e.target.value as typeof topicSort)}
-                className="pd-select px-2.5 py-1.5 text-xs"
+                className="pd-select rounded-full px-3.5 py-1.5 text-xs"
               >
                 <option value="lowest_accuracy">{isHi ? 'न्यूनतम सटीकता' : 'Lowest accuracy'}</option>
                 <option value="highest_accuracy">{isHi ? 'उच्चतम सटीकता' : 'Highest accuracy'}</option>
@@ -197,7 +207,7 @@ export function ExamReportPage() {
         ) : (
           <>
             {/* Riiid Horizontal Topic Comparison Chart */}
-            <div className="pd-surface-2 p-4 space-y-3">
+            <div className="pd-surface-2 rounded-2xl p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold" style={{ color: 'var(--pd-text)' }}>
                   {isHi ? 'विषयवार सटीकता तुलना चार्ट' : 'Topic Accuracy & Time Share Overview'}
@@ -221,7 +231,7 @@ export function ExamReportPage() {
                   return (
                     <div
                       key={`${row.subject}-${row.topic}-bar`}
-                      className="rounded-lg border p-3 space-y-1.5"
+                      className="rounded-2xl border p-3.5 space-y-1.5"
                       style={{ backgroundColor: 'var(--pd-surface)', borderColor: 'var(--pd-border)' }}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
@@ -234,11 +244,11 @@ export function ExamReportPage() {
                       </div>
                       <ProgressBar value={acc ?? 0} max={100} tone={barTone} height="7px" label={row.topic} />
                       <div className="flex justify-between text-[11px]" style={{ color: 'var(--pd-text-muted)' }}>
-                        <span>
+                        <span className="truncate">
                           {row.subject}
                           {row.subtopic ? ` → ${row.subtopic}` : ''}
                         </span>
-                        <span className="tabular-nums">
+                        <span className="shrink-0 tabular-nums">
                           {row.correct}✓ / {row.incorrect}✗ · {row.time_share_pct}% time
                         </span>
                       </div>
@@ -248,7 +258,35 @@ export function ExamReportPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--pd-border)' }}>
+            {/* Mobile Card Stack (hidden on md+) */}
+            <div className="space-y-2.5 md:hidden">
+              {sortedTopics.map((row) => (
+                <div
+                  key={`${row.subject}-${row.topic}-m`}
+                  className="pd-surface-2 rounded-2xl p-3.5 text-xs space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold" style={{ color: 'var(--pd-text)' }}>{row.topic}</p>
+                      <p className="text-[11px]" style={{ color: 'var(--pd-text-muted)' }}>
+                        {row.subject}{row.subtopic ? ` → ${row.subtopic}` : ''}
+                      </p>
+                    </div>
+                    <Badge tone={row.accuracy_pct != null && row.accuracy_pct >= 75 ? 'success' : row.accuracy_pct != null && row.accuracy_pct >= 55 ? 'primary' : 'neutral'}>
+                      {row.accuracy_pct != null ? `${row.accuracy_pct}%` : 'Insufficient Qs'}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                    <span>{row.correct}✓ / {row.incorrect}✗</span>
+                    <span>Marks: {row.marks_earned}/{row.max_possible_marks}</span>
+                    <span className="text-right">{Math.round(row.avg_time_ms / 1000)}s avg</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Detailed Breakdown Table */}
+            <div className="hidden overflow-x-auto rounded-2xl border md:block" style={{ borderColor: 'var(--pd-border)' }}>
               <table className="w-full text-left text-xs">
                 <thead style={{ backgroundColor: 'var(--pd-surface-2)', color: 'var(--pd-text-muted)' }}>
                   <tr>
@@ -307,14 +345,14 @@ export function ExamReportPage() {
             </div>
           </>
         )}
-      </Card>
+      </div>
 
       {/* Sections C & D: Strengths & Weaknesses */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card panel className="p-5 space-y-3">
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="pd-ios-surface p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold" style={{ color: 'var(--pd-success-ink)' }}>
-              {isHi ? 'मजबूत क्षेत्र / Verified Strengths' : 'Verified Strengths'}
+              {isHi ? 'मजबूत क्षेत्र' : 'Verified Strengths'}
             </h2>
             <Badge tone="success">≥75%</Badge>
           </div>
@@ -329,7 +367,7 @@ export function ExamReportPage() {
               {strengths.map((s) => (
                 <li
                   key={s.topic}
-                  className="rounded-xl border p-3"
+                  className="rounded-2xl border p-3.5"
                   style={{
                     borderColor: 'var(--pd-success-border)',
                     backgroundColor: 'var(--pd-success-soft)',
@@ -341,12 +379,12 @@ export function ExamReportPage() {
               ))}
             </ul>
           )}
-        </Card>
+        </div>
 
-        <Card panel className="p-5 space-y-3">
+        <div className="pd-ios-surface p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold" style={{ color: 'var(--pd-error-ink)' }}>
-              {isHi ? 'सुधार आवश्यक / Identified Weaknesses' : 'Areas Needing Improvement'}
+              {isHi ? 'सुधार आवश्यक क्षेत्र' : 'Areas Needing Improvement'}
             </h2>
             <Badge tone="error">Focus</Badge>
           </div>
@@ -359,7 +397,7 @@ export function ExamReportPage() {
               {weaknesses.map((w) => (
                 <li
                   key={w.topic}
-                  className="rounded-xl border p-3"
+                  className="rounded-2xl border p-3.5"
                   style={{
                     borderColor: 'var(--pd-error-border)',
                     backgroundColor: 'var(--pd-error-soft)',
@@ -378,15 +416,18 @@ export function ExamReportPage() {
               {insufficient_sample_topics.map((t) => `${t.topic} (${t.scored_attempted})`).join(', ')}
             </p>
           )}
-        </Card>
+        </div>
       </div>
 
-      {/* Sections E & F: Time Management & AI Personalized Recommendations */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card panel className="p-5 space-y-3">
-          <h2 className="text-base font-bold" style={{ color: 'var(--pd-text)' }}>
-            {isHi ? 'समय प्रबंधन / Time Management' : 'Time Management'}
-          </h2>
+      {/* Sections E & F: Time Management & Personalized Recommendations */}
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="pd-ios-surface p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <ClockIcon className="h-4 w-4" style={{ color: 'var(--pd-primary)' }} />
+            <h2 className="text-base font-bold" style={{ color: 'var(--pd-text)' }}>
+              {isHi ? 'समय प्रबंधन' : 'Time Management'}
+            </h2>
+          </div>
           <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
             {isHi ? 'प्रति प्रश्न औसत समय:' : 'Avg time per attempted question:'}{' '}
             <strong className="tabular-nums" style={{ color: 'var(--pd-text)' }}>
@@ -417,12 +458,12 @@ export function ExamReportPage() {
               ))}
             </div>
           )}
-        </Card>
+        </div>
 
-        <Card panel className="p-5 space-y-3">
+        <div className="pd-ios-surface p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold" style={{ color: 'var(--pd-text)' }}>
-              {isHi ? 'व्यक्तिगत सुझाव / Recommendations' : 'Personalized Recommendations'}
+              {isHi ? 'व्यक्तिगत सुझाव' : 'Personalized Recommendations'}
             </h2>
             <Badge tone="violet">
               <SparkleIcon className="h-3.5 w-3.5" />
@@ -438,7 +479,7 @@ export function ExamReportPage() {
               {recommendations.map((rec, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border p-3.5 text-xs space-y-1.5"
+                  className="rounded-2xl border p-3.5 text-xs space-y-2"
                   style={{
                     borderColor: 'var(--pd-accent-border)',
                     backgroundColor: 'var(--pd-accent-soft)',
@@ -451,6 +492,7 @@ export function ExamReportPage() {
                     <Button
                       type="button"
                       size="sm"
+                      pill
                       disabled={launchingPractice}
                       onClick={() => void launchPracticeIncorrect(rec.paper_id as string, rec.recommended_question_count)}
                     >
@@ -461,20 +503,23 @@ export function ExamReportPage() {
               ))}
             </div>
           )}
-        </Card>
+        </div>
       </div>
 
       {/* Integrity Audit Summary */}
-      <Card panel className="p-5 text-xs space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold" style={{ color: 'var(--pd-text)' }}>
-            {isHi ? `अखंडता लॉग / Integrity Audit Log (${integrity.total_events})` : `Integrity Audit Log (${integrity.total_events} recorded events)`}
-          </h2>
+      <div className="pd-ios-surface p-5 text-xs space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheckIcon className="h-4 w-4" style={{ color: 'var(--pd-primary)' }} />
+            <h2 className="text-sm font-bold" style={{ color: 'var(--pd-text)' }}>
+              {isHi ? `अखंडता लॉग (${integrity.total_events})` : `Integrity Audit Log (${integrity.total_events} recorded events)`}
+            </h2>
+          </div>
           <Badge tone={integrity.total_events === 0 ? 'success' : 'warning'}>{integrity.total_events} events</Badge>
         </div>
         {integrity.audit_log && integrity.audit_log.length > 0 && (
           <div
-            className="max-h-36 overflow-auto rounded-lg border p-2.5 font-mono text-[11px] space-y-0.5"
+            className="max-h-36 overflow-auto rounded-2xl border p-3 font-mono text-[11px] space-y-0.5"
             style={{
               backgroundColor: 'var(--pd-surface-2)',
               borderColor: 'var(--pd-border)',
@@ -488,44 +533,42 @@ export function ExamReportPage() {
             ))}
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Section G: Detailed Question-by-Question Review */}
-      <Card panel className="p-6 space-y-4">
+      <div className="pd-ios-surface p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-            {isHi ? 'प्रश्नवार समीक्षा व व्याख्या / Question Review' : 'Question-by-Question Review'}
+          <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+            {isHi ? 'प्रश्नवार समीक्षा व व्याख्या' : 'Question-by-Question Review'}
           </h2>
-          <div className="flex flex-wrap gap-1.5 text-xs">
-            {(['all', 'incorrect', 'unanswered', 'unscored'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setFilter(k)}
-                style={
-                  filter === k
-                    ? {
-                        backgroundColor: 'var(--pd-primary)',
-                        color: 'var(--pd-on-primary)',
-                        borderColor: 'var(--pd-primary)',
-                      }
-                    : {
-                        backgroundColor: 'var(--pd-surface)',
-                        color: 'var(--pd-text)',
-                        borderColor: 'var(--pd-border)',
-                      }
-                }
-                className="cursor-pointer rounded-full border px-3 py-1 font-semibold transition-colors"
-              >
-                {k}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            ariaLabel={isHi ? 'समीक्षा फ़िल्टर' : 'Review filter'}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: isHi ? 'सभी' : 'All', count: report.question_review.length },
+              {
+                value: 'incorrect',
+                label: isHi ? 'गलत' : 'Incorrect',
+                count: report.question_review.filter((q) => q.eval_status === 'incorrect').length,
+              },
+              {
+                value: 'unanswered',
+                label: isHi ? 'अनउत्तरित' : 'Unanswered',
+                count: report.question_review.filter((q) => q.eval_status === 'unanswered').length,
+              },
+              {
+                value: 'unscored',
+                label: isHi ? 'अनमूल्यांकित' : 'Unscored',
+                count: report.question_review.filter((q) => q.eval_status === 'unscored').length,
+              },
+            ]}
+          />
         </div>
 
         <div className="space-y-4">
           {filteredReview.map((item) => (
-            <article key={item.question_id} className="pd-surface-2 p-4 space-y-3">
+            <article key={item.question_id} className="pd-surface-2 rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="primary">Q{item.position}</Badge>
@@ -548,7 +591,7 @@ export function ExamReportPage() {
                     </Badge>
                   )}
                 </div>
-                <span className="tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
+                <span className="font-medium tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                   {Math.round(item.time_spent_ms / 1000)}s
                 </span>
               </div>
@@ -560,7 +603,7 @@ export function ExamReportPage() {
               {item.source_images.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {item.source_images.map((img) => (
-                    <AuthenticatedImage key={img.asset_id} src={img.url} alt="Diagram" className="max-h-48 rounded-lg border" />
+                    <AuthenticatedImage key={img.asset_id} src={img.url} alt="Diagram" className="max-h-48 rounded-2xl border" />
                   ))}
                 </div>
               )}
@@ -594,8 +637,8 @@ export function ExamReportPage() {
                     }
                   }
                   return (
-                    <div key={opt.option_number} style={style} className="rounded-lg border p-2.5 text-xs">
-                      ({opt.option_label || String.fromCharCode(65 + opt.option_number)}){' '}
+                    <div key={opt.option_number} style={style} className="rounded-xl border p-3 text-xs leading-relaxed">
+                      <strong>({opt.option_label || String.fromCharCode(65 + opt.option_number)})</strong>{' '}
                       {opt.text_hi || opt.text_en || opt.raw_text}
                       {isRight && ' ✓'}
                       {isYours && ` (${isHi ? 'आपका उत्तर' : 'Your answer'})`}
@@ -606,7 +649,7 @@ export function ExamReportPage() {
 
               {(item.explanation_hi || item.explanation_en) && (
                 <div
-                  className="rounded-lg border p-2.5 text-xs leading-relaxed whitespace-pre-wrap"
+                  className="rounded-2xl border p-3 text-xs leading-relaxed whitespace-pre-wrap"
                   style={{
                     borderColor: 'var(--pd-info-border)',
                     backgroundColor: 'var(--pd-info-soft)',
@@ -619,7 +662,7 @@ export function ExamReportPage() {
             </article>
           ))}
         </div>
-      </Card>
+      </div>
     </section>
   )
 }

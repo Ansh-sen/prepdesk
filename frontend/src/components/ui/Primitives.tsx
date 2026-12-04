@@ -1,103 +1,159 @@
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
 import { useEffect } from 'react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import { InfoIcon } from './Icons.tsx'
+import { CloseIcon, InfoIcon } from './Icons.tsx'
 
-export type SemanticTone = 'primary' | 'violet' | 'success' | 'warning' | 'error' | 'info' | 'neutral'
+export type Tone = 'neutral' | 'primary' | 'violet' | 'success' | 'warning' | 'error' | 'info'
+export type SemanticTone = Tone
 
-const TONE_BADGE_STYLES: Record<SemanticTone, { backgroundColor: string; borderColor: string; color: string }> = {
-  primary: {
-    backgroundColor: 'var(--pd-primary-soft)',
-    borderColor: 'var(--pd-primary-soft-border)',
-    color: 'var(--pd-primary-ink)',
-  },
-  violet: {
-    backgroundColor: 'var(--pd-accent-soft)',
-    borderColor: 'var(--pd-accent-border)',
-    color: 'var(--pd-accent-ink)',
-  },
-  success: {
-    backgroundColor: 'var(--pd-success-soft)',
-    borderColor: 'var(--pd-success-border)',
-    color: 'var(--pd-success-ink)',
-  },
-  warning: {
-    backgroundColor: 'var(--pd-warning-soft)',
-    borderColor: 'var(--pd-warning-border)',
-    color: 'var(--pd-warning-ink)',
-  },
-  error: {
-    backgroundColor: 'var(--pd-error-soft)',
-    borderColor: 'var(--pd-error-border)',
-    color: 'var(--pd-error-ink)',
-  },
-  info: {
-    backgroundColor: 'var(--pd-info-soft)',
-    borderColor: 'var(--pd-info-border)',
-    color: 'var(--pd-info-ink)',
-  },
-  neutral: {
-    backgroundColor: 'var(--pd-surface-2)',
-    borderColor: 'var(--pd-border)',
-    color: 'var(--pd-text-muted)',
-  },
-}
-
-const PROGRESS_FILL_COLOR: Record<SemanticTone, string> = {
+const BAR_COLOR_MAP: Record<Tone, string> = {
+  neutral: 'var(--pd-text-muted)',
   primary: 'var(--pd-primary)',
   violet: 'var(--pd-accent)',
   success: 'var(--pd-success)',
   warning: 'var(--pd-warning)',
   error: 'var(--pd-error)',
   info: 'var(--pd-info)',
-  neutral: 'var(--pd-text-muted)',
+}
+
+const STAT_VALUE_COLOR_MAP: Record<Tone, string> = {
+  neutral: 'var(--pd-text)',
+  primary: 'var(--pd-primary-ink)',
+  violet: 'var(--pd-accent-ink)',
+  success: 'var(--pd-success-ink)',
+  warning: 'var(--pd-warning-ink)',
+  error: 'var(--pd-error-ink)',
+  info: 'var(--pd-info-ink)',
+}
+
+const TONE_MAP: Record<Tone, { bg: string; border: string; text: string }> = {
+  neutral: {
+    bg: 'var(--pd-surface-2)',
+    border: 'var(--pd-border)',
+    text: 'var(--pd-text-muted)',
+  },
+  primary: {
+    bg: 'var(--pd-primary-soft)',
+    border: 'var(--pd-primary-soft-border)',
+    text: 'var(--pd-primary-ink)',
+  },
+  violet: {
+    bg: 'var(--pd-accent-soft)',
+    border: 'var(--pd-accent-border)',
+    text: 'var(--pd-accent-ink)',
+  },
+  success: {
+    bg: 'var(--pd-success-soft)',
+    border: 'var(--pd-success-border)',
+    text: 'var(--pd-success-ink)',
+  },
+  warning: {
+    bg: 'var(--pd-warning-soft)',
+    border: 'var(--pd-warning-border)',
+    text: 'var(--pd-warning-ink)',
+  },
+  error: {
+    bg: 'var(--pd-error-soft)',
+    border: 'var(--pd-error-border)',
+    text: 'var(--pd-error-ink)',
+  },
+  info: {
+    bg: 'var(--pd-info-soft)',
+    border: 'var(--pd-info-border)',
+    text: 'var(--pd-info-ink)',
+  },
 }
 
 export function Badge({
-  children,
   tone = 'neutral',
+  children,
   className = '',
+  style,
 }: {
+  tone?: Tone
   children: ReactNode
-  tone?: SemanticTone
   className?: string
+  style?: CSSProperties
 }) {
+  const palette = TONE_MAP[tone]
   return (
     <span
-      style={TONE_BADGE_STYLES[tone]}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-tight ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight ${className}`}
+      style={{
+        backgroundColor: palette.bg,
+        borderColor: palette.border,
+        color: palette.text,
+        ...style,
+      }}
     >
       {children}
     </span>
   )
 }
 
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'subtle' | 'violet' | 'danger'
+  size?: 'sm' | 'md' | 'lg'
+  pill?: boolean
+}
+
 export function Button({
   variant = 'primary',
   size = 'md',
+  pill = false,
   className = '',
   children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'subtle' | 'violet' | 'danger'
-  size?: 'sm' | 'md' | 'lg'
-}) {
-  const variantCls = {
-    primary: 'pd-btn-primary',
-    secondary: 'pd-btn-secondary',
-    subtle: 'pd-btn-subtle',
-    violet: 'pd-btn-violet',
-    danger: 'pd-btn-danger',
-  }[variant]
+}: ButtonProps) {
+  const variantClass =
+    variant === 'primary'
+      ? 'pd-btn-primary'
+      : variant === 'secondary'
+        ? 'pd-btn-secondary'
+        : variant === 'subtle'
+          ? 'pd-btn-subtle'
+          : variant === 'violet'
+            ? 'pd-btn-violet'
+            : 'pd-btn-danger'
 
-  const sizeCls = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-xs sm:text-sm',
-    lg: 'px-5 py-2.5 text-sm',
-  }[size]
+  const sizeClass =
+    size === 'sm'
+      ? 'min-h-[38px] px-3.5 py-1.5 text-xs'
+      : size === 'lg'
+        ? 'min-h-[46px] px-5 py-2.5 text-sm'
+        : 'min-h-[42px] px-4 py-2 text-xs sm:text-sm'
 
   return (
-    <button className={`pd-btn ${variantCls} ${sizeCls} ${className}`} {...rest}>
+    <button
+      className={`pd-btn ${variantClass} ${sizeClass} ${pill ? 'rounded-full' : ''} ${className}`}
+      {...rest}
+    >
       {children}
+    </button>
+  )
+}
+
+export function ToggleSwitch({
+  checked,
+  onChange,
+  label,
+  disabled = false,
+}: {
+  checked: boolean
+  onChange: (next: boolean) => void
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="pd-ios-switch disabled:opacity-50"
+    >
+      <span className="pd-ios-switch-thumb" aria-hidden="true" />
     </button>
   )
 }
@@ -106,15 +162,20 @@ export function Card({
   children,
   className = '',
   panel = false,
-  animate = false,
+  interactive = false,
+  style,
 }: {
   children: ReactNode
   className?: string
   panel?: boolean
-  animate?: boolean
+  interactive?: boolean
+  style?: CSSProperties
 }) {
   return (
-    <div className={`${panel ? 'pd-surface-panel' : 'pd-surface'} ${animate ? 'pd-card-enter' : ''} ${className}`}>
+    <div
+      className={`${panel ? 'pd-surface-panel' : 'pd-surface'} ${interactive ? 'pd-ios-interactive' : ''} ${className}`}
+      style={style}
+    >
       {children}
     </div>
   )
@@ -123,38 +184,57 @@ export function Card({
 export function StatCard({
   label,
   value,
+  hint,
   sublabel,
-  tone = 'neutral',
   tooltip,
+  tone,
+  valueColor,
+  accentColor,
+  className = '',
 }: {
   label: string
-  value: string | number
-  sublabel?: string
-  tone?: SemanticTone
+  value: ReactNode
+  hint?: ReactNode
+  sublabel?: ReactNode
   tooltip?: string
+  tone?: Tone
+  valueColor?: string
+  accentColor?: string
+  className?: string
 }) {
-  const accentColor = PROGRESS_FILL_COLOR[tone]
+  const dotColor = accentColor ?? (tone && tone !== 'neutral' ? BAR_COLOR_MAP[tone] : undefined)
+  const resolvedValueColor = valueColor ?? (tone ? STAT_VALUE_COLOR_MAP[tone] : 'var(--pd-text)')
+  const resolvedHint = hint ?? sublabel
+
   return (
-    <div
-      className="pd-surface pd-card-enter flex flex-col justify-between p-4"
-      style={{ borderTop: `3px solid ${tone === 'neutral' ? 'var(--pd-border)' : accentColor}` }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-          {label}
+    <div className={`pd-ios-surface p-3.5 sm:p-4 flex flex-col justify-between ${className}`}>
+      <div className="flex items-start justify-between gap-2">
+        <span
+          className="inline-flex items-center gap-1.5 text-xs font-medium leading-snug"
+          style={{ color: 'var(--pd-text-muted)' }}
+        >
+          {dotColor && (
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: dotColor }}
+            />
+          )}
+          <span>{label}</span>
         </span>
-        {tooltip && <InfoTooltip content={tooltip} />}
+        {tooltip && <InfoTooltip text={tooltip} label={label} />}
       </div>
-      <div className="mt-2 flex items-baseline justify-between gap-2">
-        <span className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: 'var(--pd-text)' }}>
-          {value}
-        </span>
-        {sublabel && (
-          <span className="text-xs font-medium" style={{ color: 'var(--pd-text-muted)' }}>
-            {sublabel}
-          </span>
-        )}
+      <div
+        className="mt-2 text-xl font-bold tracking-tight tabular-nums sm:text-2xl"
+        style={{ color: resolvedValueColor }}
+      >
+        {value}
       </div>
+      {resolvedHint && (
+        <div className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--pd-text-muted)' }}>
+          {resolvedHint}
+        </div>
+      )}
     </div>
   )
 }
@@ -163,29 +243,35 @@ export function ProgressBar({
   value,
   max = 100,
   tone = 'primary',
-  height = '8px',
+  color,
+  trackColor = 'var(--pd-surface-2)',
+  height = 8,
   label,
 }: {
   value: number
   max?: number
-  tone?: SemanticTone
-  height?: string
+  tone?: Tone
+  color?: string
+  trackColor?: string
+  height?: number | string
   label?: string
 }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
+  const safeMax = max > 0 ? max : 100
+  const pct = Math.max(0, Math.min(100, (value / safeMax) * 100))
+  const resolvedColor = color ?? BAR_COLOR_MAP[tone]
   return (
     <div
       role="progressbar"
-      aria-valuenow={Math.round(pct)}
-      aria-valuemin={0}
-      aria-valuemax={100}
       aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={safeMax}
+      aria-valuenow={Math.round(value)}
       className="w-full overflow-hidden rounded-full"
-      style={{ height, backgroundColor: 'var(--pd-surface-2)' }}
+      style={{ height, backgroundColor: trackColor }}
     >
       <div
         className="pd-progress-fill h-full rounded-full"
-        style={{ width: `${pct}%`, backgroundColor: PROGRESS_FILL_COLOR[tone] }}
+        style={{ width: `${pct}%`, backgroundColor: resolvedColor }}
       />
     </div>
   )
@@ -193,22 +279,25 @@ export function ProgressBar({
 
 export function AlertBanner({
   tone = 'info',
-  role,
   children,
   action,
-  className = '',
+  role,
 }: {
-  tone?: SemanticTone
-  role?: 'alert' | 'status'
+  tone?: 'info' | 'success' | 'warning' | 'error'
   children: ReactNode
   action?: ReactNode
-  className?: string
+  role?: 'alert' | 'status'
 }) {
+  const palette = TONE_MAP[tone]
   return (
     <div
       role={role}
-      style={TONE_BADGE_STYLES[tone]}
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs sm:text-sm ${className}`}
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs leading-relaxed sm:text-sm"
+      style={{
+        backgroundColor: palette.bg,
+        borderColor: palette.border,
+        color: palette.text,
+      }}
     >
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="shrink-0">{action}</div>}
@@ -216,63 +305,91 @@ export function AlertBanner({
   )
 }
 
-export function InfoTooltip({ content, label = 'More details' }: { content: string; label?: string }) {
+export function InfoTooltip({
+  text,
+  content,
+  label = 'More information',
+}: {
+  text?: string
+  content?: string
+  label?: string
+}) {
+  const resolved = text ?? content ?? ''
   return (
     <span className="pd-tooltip-wrap">
       <button
         type="button"
         aria-label={label}
-        className="inline-flex h-5 w-5 cursor-help items-center justify-center rounded-full"
+        className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full transition-colors hover:opacity-80"
         style={{ color: 'var(--pd-text-muted)' }}
       >
         <InfoIcon className="h-3.5 w-3.5" />
       </button>
-      <span role="tooltip" className="pd-tooltip-box">
-        {content}
+      <span role="tooltip" className="pd-tooltip-box font-normal">
+        {resolved}
       </span>
     </span>
   )
 }
 
 export function SegmentedTabs<T extends string>({
-  options,
   value,
   onChange,
+  options,
   ariaLabel,
+  fullWidth = false,
 }: {
-  options: Array<{ value: T; label: string }>
   value: T
-  onChange: (value: T) => void
+  onChange: (next: T) => void
+  options: Array<{ value: T; label: string; count?: number }>
   ariaLabel?: string
+  fullWidth?: boolean
 }) {
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex flex-wrap gap-1 rounded-xl p-1"
-      style={{ backgroundColor: 'var(--pd-surface-2)', border: '1px solid var(--pd-border)' }}
+      className={`pd-ios-pill-track inline-flex max-w-full items-center gap-1 overflow-x-auto pd-no-scrollbar ${
+        fullWidth ? 'w-full' : ''
+      }`}
     >
       {options.map((opt) => {
         const active = opt.value === value
         return (
           <button
             key={opt.value}
-            type="button"
             role="tab"
+            type="button"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-all ${
+              fullWidth ? 'flex-1 text-center' : ''
+            }`}
             style={
               active
                 ? {
                     backgroundColor: 'var(--pd-surface)',
-                    color: 'var(--pd-primary-ink)',
+                    color: 'var(--pd-text)',
                     boxShadow: 'var(--pd-shadow-sm)',
                   }
-                : { color: 'var(--pd-text-muted)' }
+                : {
+                    backgroundColor: 'transparent',
+                    color: 'var(--pd-text-muted)',
+                  }
             }
-            className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
           >
-            {opt.label}
+            <span>{opt.label}</span>
+            {typeof opt.count === 'number' && (
+              <span
+                className="ml-1.5 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                style={{
+                  backgroundColor: active ? 'var(--pd-primary-soft)' : 'var(--pd-border)',
+                  color: active ? 'var(--pd-primary-ink)' : 'var(--pd-text-muted)',
+                }}
+              >
+                {opt.count}
+              </span>
+            )}
           </button>
         )
       })}
@@ -283,23 +400,23 @@ export function SegmentedTabs<T extends string>({
 export function ModalShell({
   open,
   onClose,
-  maxWidth = 'max-w-xl',
   children,
+  maxWidth = 'max-w-2xl',
   labelledBy,
 }: {
   open: boolean
-  onClose?: () => void
-  maxWidth?: string
+  onClose: () => void
   children: ReactNode
+  maxWidth?: string
   labelledBy?: string
 }) {
   useEffect(() => {
-    if (!open || !onClose) return
-    const onKey = (e: KeyboardEvent) => {
+    if (!open) return
+    const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
   }, [open, onClose])
 
   if (!open) return null
@@ -308,17 +425,34 @@ export function ModalShell({
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
-      className="pd-backdrop-enter fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="pd-backdrop-enter fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-md sm:items-center sm:p-4"
       style={{ backgroundColor: 'var(--pd-backdrop)' }}
       onClick={(e) => {
-        if (onClose && e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) onClose()
       }}
     >
       <div
-        className={`pd-surface-panel pd-modal-enter w-full ${maxWidth} max-h-[90vh] overflow-y-auto p-6`}
-        style={{ boxShadow: 'var(--pd-shadow-md)' }}
+        className={`pd-modal-enter pd-surface-panel relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-b-none rounded-t-[28px] sm:max-h-[88vh] sm:rounded-[24px] ${maxWidth}`}
       >
-        {children}
+        <div className="shrink-0 pt-2.5 pb-1 sm:hidden">
+          <div className="pd-sheet-handle" />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close dialog"
+          className="absolute right-3.5 top-3.5 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors hover:opacity-85"
+          style={{
+            backgroundColor: 'var(--pd-surface-2)',
+            borderColor: 'var(--pd-border)',
+            color: 'var(--pd-text-muted)',
+          }}
+        >
+          <CloseIcon className="h-4 w-4" />
+        </button>
+        <div className="overflow-y-auto px-5 pb-6 pt-4 sm:p-6">
+          {children}
+        </div>
       </div>
     </div>
   )
@@ -337,13 +471,17 @@ export function EmptyState({
 }) {
   return (
     <div
-      className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center"
+      className="rounded-[20px] border border-dashed px-6 py-10 text-center"
       style={{ borderColor: 'var(--pd-border)', backgroundColor: 'var(--pd-surface-2)' }}
     >
       {icon && (
         <div
-          className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl"
-          style={{ backgroundColor: 'var(--pd-primary-soft)', color: 'var(--pd-primary-ink)' }}
+          className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border"
+          style={{
+            backgroundColor: 'var(--pd-surface)',
+            borderColor: 'var(--pd-border)',
+            color: 'var(--pd-primary-ink)',
+          }}
         >
           {icon}
         </div>
@@ -351,30 +489,40 @@ export function EmptyState({
       <p className="text-sm font-semibold" style={{ color: 'var(--pd-text)' }}>
         {title}
       </p>
-      <p className="mt-1 max-w-md text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
         {description}
       </p>
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   )
 }
 
-export function LoadingState({ message, rows = 3 }: { message: string; rows?: number }) {
+export function LoadingState({
+  message = 'Loading...',
+  rows = 3,
+}: {
+  message?: string
+  rows?: number
+}) {
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
-      <div className="pd-surface p-6 space-y-3">
-        <p className="text-sm font-medium" style={{ color: 'var(--pd-text-muted)' }}>
+    <div className="pd-ios-surface p-6 space-y-4">
+      <div className="flex items-center gap-3">
+        <span
+          className="h-2.5 w-2.5 animate-pulse rounded-full"
+          style={{ backgroundColor: 'var(--pd-primary)' }}
+        />
+        <p className="text-xs font-semibold" style={{ color: 'var(--pd-text-muted)' }}>
           {message}
         </p>
-        <div className="space-y-2.5">
-          {Array.from({ length: rows }).map((_, i) => (
-            <div
-              key={i}
-              className="pd-skeleton h-10 rounded-lg"
-              style={{ backgroundColor: 'var(--pd-surface-2)' }}
-            />
-          ))}
-        </div>
+      </div>
+      <div className="space-y-2.5">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div
+            key={i}
+            className="pd-skeleton h-10 rounded-2xl"
+            style={{ width: i === rows - 1 ? '72%' : '100%' }}
+          />
+        ))}
       </div>
     </div>
   )

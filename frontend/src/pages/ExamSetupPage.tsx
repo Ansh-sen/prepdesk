@@ -18,11 +18,11 @@ import {
   AlertBanner,
   Badge,
   Button,
-  Card,
   EmptyState,
   LoadingState,
   ModalShell,
 } from '../components/ui/Primitives.tsx'
+import { ArrowRightIcon, DocumentStackIcon, ShieldCheckIcon, TimerExamIcon } from '../components/ui/Icons.tsx'
 
 export function ExamSetupPage() {
   const { testId: routeTestId, paperId: routeParamPaperId } = useParams()
@@ -192,30 +192,33 @@ export function ExamSetupPage() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      <Card panel className="p-6">
+    <section className="mx-auto max-w-6xl space-y-5 p-3.5 sm:space-y-6 sm:p-6">
+      <div className="pd-ios-spotlight p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <Badge tone="primary">{isHi ? 'मोड 2: औपचारिक परीक्षा सिमुलेशन' : 'Mode 2: Timed Examination Simulation'}</Badge>
-            <h1 className="pt-1 text-2xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
-              {isHi ? 'परीक्षा केंद्र / Exam Mode' : 'Exam Mode'}
+          <div className="min-w-0 space-y-1.5">
+            <Badge tone="primary">
+              <TimerExamIcon className="h-3.5 w-3.5" />
+              <span>{isHi ? 'मोड 2: औपचारिक परीक्षा सिमुलेशन' : 'Mode 2: Timed Examination Simulation'}</span>
+            </Badge>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--pd-text)' }}>
+              {isHi ? 'परीक्षा केंद्र' : 'Exam Mode'}
             </h1>
-            <p className="max-w-2xl text-sm" style={{ color: 'var(--pd-text-muted)' }}>
+            <p className="max-w-2xl text-xs leading-relaxed sm:text-sm" style={{ color: 'var(--pd-text-muted)' }}>
               {isHi
                 ? 'सर्वर-नियंत्रित टाइमर, प्रश्न पैलेट, ब्राउज़र अखंडता निगरानी और विस्तृत विषयवार रिपोर्ट के साथ वास्तविक परीक्षा का अनुभव करें।'
                 : 'Take a timed, distraction-free examination with server-authoritative timing, integrity monitoring, and topic-wise evaluation.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/student/papers" className="pd-btn pd-btn-subtle px-3.5 py-2 text-xs">
+            <Link to="/student/papers" className="pd-btn pd-btn-subtle min-h-[38px] rounded-full px-4 py-1.5 text-xs">
               {isHi ? 'मेरे पेपर चुनें' : 'Select Paper'}
             </Link>
-            <Link to="/student/progress" className="pd-btn pd-btn-secondary px-3.5 py-2 text-xs">
+            <Link to="/student/progress" className="pd-btn pd-btn-secondary min-h-[38px] rounded-full px-4 py-1.5 text-xs">
               {isHi ? 'प्रगति डैशबोर्ड' : 'Progress Dashboard'}
             </Link>
           </div>
         </div>
-      </Card>
+      </div>
 
       {paperNotice && (
         <AlertBanner
@@ -223,8 +226,9 @@ export function ExamSetupPage() {
           role="alert"
           action={
             targetPaperId ? (
-              <Link to={`/student/papers/${targetPaperId}`} className="pd-btn pd-btn-primary px-3 py-1.5 text-xs">
-                {isHi ? 'पेपर समीक्षा खोलें →' : 'Open Paper Review →'}
+              <Link to={`/student/papers/${targetPaperId}`} className="pd-btn pd-btn-primary min-h-[36px] rounded-full px-3.5 py-1.5 text-xs">
+                <span>{isHi ? 'पेपर समीक्षा खोलें' : 'Open Paper Review'}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
               </Link>
             ) : undefined
           }
@@ -244,38 +248,37 @@ export function ExamSetupPage() {
       ) : (
         <>
           {configuredExams.length > 0 && (
-            <Card panel className="p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-                  {isHi ? 'कॉन्फ़िगर की गई परीक्षाएं / Ready Exams' : 'Configured Examinations'}
+            <div className="pd-ios-surface p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                  {isHi ? 'कॉन्फ़िगर की गई परीक्षाएं' : 'Configured Examinations'}
                 </h2>
                 <Badge tone="neutral">{configuredExams.length}</Badge>
               </div>
-              <div className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+              <div className="pd-ios-inset-group divide-y" style={{ borderColor: 'var(--pd-border)' }}>
                 {configuredExams.map((exam) => (
                   <div
                     key={exam.test_id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                    className="pd-ios-inset-row flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                     style={{ borderColor: 'var(--pd-border)' }}
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
+                        <p className="truncate font-semibold" style={{ color: 'var(--pd-text)' }}>
                           {exam.title}
                         </p>
                         {exam.randomize_questions && <Badge tone="neutral">Randomized</Badge>}
                       </div>
-                      <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+                      <p className="text-xs tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                         {exam.total_questions} {isHi ? 'प्रश्न' : 'Qs'} · {exam.duration_minutes}{' '}
-                        {isHi ? 'मिनट' : 'min'} · Max {exam.max_marks} marks (+{exam.correct_marks} / -
-                        {exam.wrong_penalty})
+                        {isHi ? 'मिनट' : 'min'} · Max {exam.max_marks} marks (+{exam.correct_marks} / -{exam.wrong_penalty})
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       {exam.active_attempt_id ? (
                         <Link
                           to={`/student/exams/run/${exam.active_attempt_id}`}
-                          className="pd-btn pd-btn-primary px-4 py-1.5 text-xs"
+                          className="pd-btn pd-btn-primary min-h-[38px] rounded-full px-4 py-1.5 text-xs"
                         >
                           {isHi ? 'सक्रिय परीक्षा जारी रखें' : 'Resume Active Exam'}
                         </Link>
@@ -283,6 +286,7 @@ export function ExamSetupPage() {
                         <Button
                           type="button"
                           size="sm"
+                          pill
                           disabled={!exam.is_available_now}
                           onClick={() => {
                             setActiveExam(exam)
@@ -303,15 +307,16 @@ export function ExamSetupPage() {
                   </div>
                 ))}
               </div>
-            </Card>
+            </div>
           )}
 
-          <Card panel className="p-6 space-y-4">
-            <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
+          <div className="pd-ios-surface p-5 sm:p-6 space-y-4">
+            <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
               {isHi ? 'सत्यापित पेपर से नई परीक्षा बनाएं' : 'Create Timed Exam from Verified Paper'}
             </h2>
             {papers.length === 0 ? (
               <EmptyState
+                icon={<DocumentStackIcon className="h-5 w-5" />}
                 title={isHi ? 'अभी कोई सत्यापित पेपर उपलब्ध नहीं' : 'No verified or published papers yet'}
                 description={
                   isHi
@@ -319,27 +324,27 @@ export function ExamSetupPage() {
                     : 'Upload a PDF in My Papers and verify at least one question before creating a timed exam.'
                 }
                 action={
-                  <Link to="/student/papers" className="pd-btn pd-btn-primary px-4 py-2 text-xs">
+                  <Link to="/student/papers" className="pd-btn pd-btn-primary rounded-full px-5 py-2 text-xs">
                     {isHi ? 'मेरे पेपर खोलें' : 'Go to My Papers'}
                   </Link>
                 }
               />
             ) : (
-              <div className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+              <div className="pd-ios-inset-group divide-y" style={{ borderColor: 'var(--pd-border)' }}>
                 {papers.map((paper) => (
                   <div
                     key={paper.paper_id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                    className="pd-ios-inset-row flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                     style={{ borderColor: 'var(--pd-border)' }}
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
+                        <p className="truncate font-semibold" style={{ color: 'var(--pd-text)' }}>
                           {paper.title}
                         </p>
                         {paper.using_unverified_questions ? (
                           <Badge tone="neutral">
-                            {isHi ? 'समीक्षाधीन (परीक्षा हेतु तैयार)' : 'Extracted · Draft'}
+                            {isHi ? 'समीक्षाधीन' : 'Extracted · Draft'}
                           </Badge>
                         ) : paper.is_partially_verified ? (
                           <Badge tone="primary">
@@ -361,7 +366,7 @@ export function ExamSetupPage() {
                       </p>
                     </div>
                     {!paper.institution_id ? (
-                      <Button type="button" variant="subtle" size="sm" onClick={() => openPaperConfig(paper)}>
+                      <Button type="button" variant="subtle" size="sm" pill onClick={() => openPaperConfig(paper)}>
                         {isHi ? 'परीक्षा सेटअप करें' : 'Configure Exam'}
                       </Button>
                     ) : (
@@ -373,30 +378,30 @@ export function ExamSetupPage() {
                 ))}
               </div>
             )}
-          </Card>
+          </div>
 
           {recentAttempts.length > 0 && (
-            <Card panel className="p-6 space-y-4">
-              <h2 className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-                {isHi ? 'पिछली परीक्षाएं / Exam History' : 'Exam Attempts & Reports'}
+            <div className="pd-ios-surface p-5 sm:p-6 space-y-4">
+              <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                {isHi ? 'पिछली परीक्षाएं और रिपोर्ट' : 'Exam Attempts & Reports'}
               </h2>
-              <div className="divide-y" style={{ borderColor: 'var(--pd-border)' }}>
+              <div className="pd-ios-inset-group divide-y" style={{ borderColor: 'var(--pd-border)' }}>
                 {recentAttempts.map((att) => (
                   <div
                     key={att.attempt_id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                    className="pd-ios-inset-row flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                     style={{ borderColor: 'var(--pd-border)' }}
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold" style={{ color: 'var(--pd-text)' }}>
+                        <p className="truncate font-semibold" style={{ color: 'var(--pd-text)' }}>
                           {att.exam_title}
                         </p>
                         <Badge tone={att.status === 'submitted' ? 'success' : att.status === 'in_progress' ? 'warning' : 'neutral'}>
                           {att.status}
                         </Badge>
                       </div>
-                      <p className="text-xs" style={{ color: 'var(--pd-text-muted)' }}>
+                      <p className="text-xs tabular-nums" style={{ color: 'var(--pd-text-muted)' }}>
                         {att.submission_reason ? `${att.submission_reason} · ` : ''}
                         {att.total_questions} {isHi ? 'प्रश्न' : 'Qs'}
                         {att.score != null &&
@@ -407,14 +412,14 @@ export function ExamSetupPage() {
                     {att.status === 'in_progress' ? (
                       <Link
                         to={`/student/exams/run/${att.attempt_id}`}
-                        className="pd-btn pd-btn-primary px-3.5 py-1.5 text-xs"
+                        className="pd-btn pd-btn-primary min-h-[38px] rounded-full px-4 py-1.5 text-xs"
                       >
                         {isHi ? 'जारी रखें' : 'Resume'}
                       </Link>
                     ) : (
                       <Link
                         to={`/student/exams/report/${att.attempt_id}`}
-                        className="pd-btn pd-btn-secondary px-3.5 py-1.5 text-xs"
+                        className="pd-btn pd-btn-secondary min-h-[38px] rounded-full px-4 py-1.5 text-xs"
                       >
                         {isHi ? 'रिपोर्ट व विश्लेषण देखें' : 'View Performance Report'}
                       </Link>
@@ -422,7 +427,7 @@ export function ExamSetupPage() {
                   </div>
                 ))}
               </div>
-            </Card>
+            </div>
           )}
         </>
       )}
@@ -431,13 +436,10 @@ export function ExamSetupPage() {
       <ModalShell open={Boolean(selectedPaper)} onClose={() => setSelectedPaper(null)} labelledBy="config-exam-title">
         {selectedPaper && (
           <form onSubmit={handleCreateConfig} className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <h2 id="config-exam-title" className="text-lg font-bold" style={{ color: 'var(--pd-text)' }}>
-                {isHi ? 'परीक्षा विन्यास / Configure Exam' : 'Configure Timed Exam'}
+            <div className="pr-10">
+              <h2 id="config-exam-title" className="text-lg font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                {isHi ? 'परीक्षा विन्यास' : 'Configure Timed Exam'}
               </h2>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setSelectedPaper(null)}>
-                {isHi ? 'बंद करें' : 'Close'}
-              </Button>
             </div>
 
             <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
@@ -446,7 +448,7 @@ export function ExamSetupPage() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
               />
             </label>
 
@@ -460,7 +462,7 @@ export function ExamSetupPage() {
                   max={600}
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(e.target.value)}
-                  className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                  className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
                 />
               </label>
               <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
@@ -478,14 +480,14 @@ export function ExamSetupPage() {
                   }
                   value={questionCount}
                   onChange={(e) => setQuestionCount(e.target.value)}
-                  className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                  className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
                 />
               </label>
             </div>
 
             {selectedPaper.total_playable_questions &&
               selectedPaper.total_playable_questions > selectedPaper.available_questions && (
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
                   <input
                     type="checkbox"
                     checked={includeUnverified}
@@ -500,6 +502,7 @@ export function ExamSetupPage() {
                         ),
                       )
                     }}
+                    className="h-4 w-4 rounded accent-[#635BFF]"
                   />
                   <span>
                     {isHi
@@ -518,7 +521,7 @@ export function ExamSetupPage() {
                   min={0}
                   value={correctMarks}
                   onChange={(e) => setCorrectMarks(e.target.value)}
-                  className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                  className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
                 />
               </label>
               <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
@@ -529,7 +532,7 @@ export function ExamSetupPage() {
                   min={0}
                   value={wrongPenalty}
                   onChange={(e) => setWrongPenalty(e.target.value)}
-                  className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                  className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
                 />
               </label>
               <label className="block text-xs font-semibold" style={{ color: 'var(--pd-text)' }}>
@@ -539,7 +542,7 @@ export function ExamSetupPage() {
                   step="0.25"
                   value={unansweredMarks}
                   onChange={(e) => setUnansweredMarks(e.target.value)}
-                  className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                  className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
                 />
               </label>
             </div>
@@ -553,16 +556,16 @@ export function ExamSetupPage() {
                   max={50}
                   value={maxViolations}
                   onChange={(e) => setMaxViolations(e.target.value)}
-                  className="pd-input mt-1 w-full px-3 py-2 text-sm font-normal"
+                  className="pd-input mt-1.5 w-full px-3.5 py-2 text-sm font-normal"
                 />
               </label>
-              <div className="flex flex-col justify-end gap-2 text-xs" style={{ color: 'var(--pd-text)' }}>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input type="checkbox" checked={fullscreenRequired} onChange={(e) => setFullscreenRequired(e.target.checked)} />
+              <div className="flex flex-col justify-end gap-2.5 text-xs font-medium" style={{ color: 'var(--pd-text)' }}>
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input type="checkbox" checked={fullscreenRequired} onChange={(e) => setFullscreenRequired(e.target.checked)} className="h-4 w-4 rounded accent-[#635BFF]" />
                   <span>{isHi ? 'फुलस्क्रीन आवश्यक रखें' : 'Require Fullscreen Mode'}</span>
                 </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input type="checkbox" checked={randomize} onChange={(e) => setRandomize(e.target.checked)} />
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input type="checkbox" checked={randomize} onChange={(e) => setRandomize(e.target.checked)} className="h-4 w-4 rounded accent-[#635BFF]" />
                   <span>{isHi ? 'प्रश्न क्रम रैंडम करें' : 'Randomize question order'}</span>
                 </label>
               </div>
@@ -570,8 +573,8 @@ export function ExamSetupPage() {
 
             {!selectedPaper.has_verified_keys && (
               <AlertBanner tone="warning">
-                <label className="flex cursor-pointer items-center gap-2 text-xs">
-                  <input type="checkbox" checked={allowUnkeyed} onChange={(e) => setAllowUnkeyed(e.target.checked)} />
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs">
+                  <input type="checkbox" checked={allowUnkeyed} onChange={(e) => setAllowUnkeyed(e.target.checked)} className="h-4 w-4 rounded accent-[#635BFF]" />
                   <span>
                     {isHi
                       ? 'इस पेपर में सत्यापित उत्तर कुंजी नहीं है; अनमूल्यांकित परीक्षा की स्पष्ट अनुमति दें।'
@@ -581,11 +584,11 @@ export function ExamSetupPage() {
               </AlertBanner>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="secondary" size="sm" onClick={() => setSelectedPaper(null)}>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button type="button" variant="secondary" size="sm" pill onClick={() => setSelectedPaper(null)}>
                 {isHi ? 'रद्द करें' : 'Cancel'}
               </Button>
-              <Button type="submit" size="md" disabled={savingConfig}>
+              <Button type="submit" size="md" pill disabled={savingConfig}>
                 {savingConfig
                   ? isHi
                     ? 'सहेजा जा रहा है...'
@@ -603,47 +606,45 @@ export function ExamSetupPage() {
       <ModalShell open={Boolean(activeExam)} onClose={() => setActiveExam(null)} labelledBy="exam-rules-title">
         {activeExam && (
           <div className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <Badge tone="primary">{isHi ? 'परीक्षा निर्देश और नियम' : 'Examination Instructions & Rules'}</Badge>
-                <h2 id="exam-rules-title" className="mt-2 text-xl font-bold" style={{ color: 'var(--pd-text)' }}>
-                  {activeExam.title}
-                </h2>
-              </div>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setActiveExam(null)}>
-                {isHi ? 'बंद करें' : 'Close'}
-              </Button>
+            <div className="pr-10">
+              <Badge tone="primary">
+                <ShieldCheckIcon className="h-3.5 w-3.5" />
+                <span>{isHi ? 'परीक्षा निर्देश और नियम' : 'Examination Instructions & Rules'}</span>
+              </Badge>
+              <h2 id="exam-rules-title" className="mt-2 text-xl font-bold tracking-tight" style={{ color: 'var(--pd-text)' }}>
+                {activeExam.title}
+              </h2>
             </div>
 
-            <div className="pd-surface-2 grid grid-cols-2 gap-3 p-3.5 text-xs sm:grid-cols-4">
+            <div className="pd-surface-2 grid grid-cols-2 gap-3 rounded-2xl p-4 text-xs sm:grid-cols-4">
               <div>
                 <p style={{ color: 'var(--pd-text-muted)' }}>{isHi ? 'प्रश्न' : 'Questions'}</p>
-                <p className="mt-0.5 font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
+                <p className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
                   {activeExam.total_questions}
                 </p>
               </div>
               <div>
                 <p style={{ color: 'var(--pd-text-muted)' }}>{isHi ? 'अवधि' : 'Duration'}</p>
-                <p className="mt-0.5 font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
+                <p className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
                   {activeExam.duration_minutes} min
                 </p>
               </div>
               <div>
                 <p style={{ color: 'var(--pd-text-muted)' }}>{isHi ? 'अधिकतम अंक' : 'Max Marks'}</p>
-                <p className="mt-0.5 font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
+                <p className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
                   {activeExam.max_marks}
                 </p>
               </div>
               <div>
                 <p style={{ color: 'var(--pd-text-muted)' }}>{isHi ? 'अंकन' : 'Marking'}</p>
-                <p className="mt-0.5 font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
+                <p className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--pd-text)' }}>
                   +{activeExam.correct_marks} / -{activeExam.wrong_penalty}
                 </p>
               </div>
             </div>
 
             <div
-              className="max-h-44 overflow-y-auto rounded-lg border p-3.5 text-xs leading-relaxed whitespace-pre-wrap"
+              className="max-h-44 overflow-y-auto rounded-2xl border p-3.5 text-xs leading-relaxed whitespace-pre-wrap"
               style={{ borderColor: 'var(--pd-border)', color: 'var(--pd-text-muted)' }}
             >
               {activeExam.instructions_text}
@@ -651,7 +652,7 @@ export function ExamSetupPage() {
 
             <AlertBanner tone="warning">
               <p className="font-semibold">
-                {isHi ? 'ब्राउज़र अखंडता निगरानी नीति (Integrity Notice):' : 'Browser Integrity Monitoring Notice:'}
+                {isHi ? 'ब्राउज़र अखंडता निगरानी नीति:' : 'Browser Integrity Monitoring Notice:'}
               </p>
               <p className="mt-1">
                 {isHi
@@ -665,7 +666,7 @@ export function ExamSetupPage() {
                 type="checkbox"
                 checked={rulesAccepted}
                 onChange={(e) => setRulesAccepted(e.target.checked)}
-                className="mt-0.5"
+                className="mt-0.5 h-4 w-4 rounded accent-[#635BFF]"
               />
               <span>
                 {isHi
@@ -680,11 +681,11 @@ export function ExamSetupPage() {
               </AlertBanner>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="secondary" size="sm" onClick={() => setActiveExam(null)}>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button type="button" variant="secondary" size="sm" pill onClick={() => setActiveExam(null)}>
                 {isHi ? 'वापस' : 'Back'}
               </Button>
-              <Button type="button" size="md" disabled={!rulesAccepted || startingExam} onClick={handleStartExam}>
+              <Button type="button" size="md" pill disabled={!rulesAccepted || startingExam} onClick={handleStartExam}>
                 {startingExam
                   ? isHi
                     ? 'प्रारंभ हो रहा है...'

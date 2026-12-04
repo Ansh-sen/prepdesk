@@ -6,6 +6,7 @@ import type { Language, User } from '../api/client.ts'
 import { useAuth } from '../auth/context.ts'
 import { useUiPreferences } from '../preferences/context.ts'
 import type { AnimationPreference, ThemePreference } from '../preferences/context.ts'
+import { usePwaInstall } from '../pwa/usePwaInstall.ts'
 import { CloseIcon, MoonIcon, PrepdeskLogo, SparkleIcon, SunIcon } from '../components/ui/Icons.tsx'
 import { AlertBanner, Badge, Button } from '../components/ui/Primitives.tsx'
 import {
@@ -452,7 +453,7 @@ export function UnifiedProfilePage() {
       role="dialog"
       aria-modal="true"
       aria-label={t.pageTitle}
-      className={`pd-glass-canvas fixed inset-0 z-40 overflow-x-hidden overflow-y-auto ${
+      className={`pd-glass-canvas fixed inset-0 z-50 overflow-x-hidden overflow-y-auto ${
         closing ? 'pd-profile-exit' : 'pd-profile-enter'
       }`}
     >
@@ -590,6 +591,7 @@ function UnifiedProfileContent({ user, onClose }: { user: User; onClose: () => v
     setAnimationPreference,
     resetAnimationPreferenceToDefault,
   } = useUiPreferences()
+  const { installed: pwaInstalled, canInstallNatively: pwaCanInstall, iosNeedsManualAdd: pwaIosAdd, promptInstall: promptPwaInstall } = usePwaInstall()
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const t = COPY[language]
@@ -865,17 +867,17 @@ function UnifiedProfileContent({ user, onClose }: { user: User; onClose: () => v
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
             <span
-              className="rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+              className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight"
               style={{
-                backgroundColor: 'var(--pd-glass-surface)',
-                borderColor: 'var(--pd-glass-border)',
+                backgroundColor: 'var(--pd-surface-2)',
+                borderColor: 'var(--pd-border)',
                 color: 'var(--pd-text-muted)',
               }}
             >
               Prepdesk ID
             </span>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
               style={{
                 backgroundColor: 'var(--pd-primary-soft)',
                 borderColor: 'var(--pd-primary-soft-border)',
@@ -1041,6 +1043,43 @@ function UnifiedProfileContent({ user, onClose }: { user: User; onClose: () => v
               </dd>
             </div>
           </dl>
+
+          {(pwaInstalled || pwaCanInstall || pwaIosAdd) && (
+            <div
+              className="rounded-2xl border p-3 text-xs space-y-2"
+              style={{
+                backgroundColor: 'var(--pd-surface-2)',
+                borderColor: 'var(--pd-border)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold" style={{ color: 'var(--pd-text)' }}>
+                  {language === 'hi' ? 'ऐप मोड (PWA)' : 'App Mode (PWA)'}
+                </span>
+                <Badge tone={pwaInstalled ? 'success' : 'primary'}>
+                  {pwaInstalled
+                    ? language === 'hi'
+                      ? 'इंस्टॉल किया गया'
+                      : 'Installed'
+                    : language === 'hi'
+                      ? 'इंस्टॉल के लिए तैयार'
+                      : 'Ready'}
+                </Badge>
+              </div>
+              {pwaCanInstall && (
+                <Button type="button" variant="subtle" size="sm" pill onClick={() => void promptPwaInstall()} className="w-full">
+                  {language === 'hi' ? 'होम स्क्रीन पर इंस्टॉल करें' : 'Install on Home Screen'}
+                </Button>
+              )}
+              {pwaIosAdd && !pwaInstalled && (
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--pd-text-muted)' }}>
+                  {language === 'hi'
+                    ? 'iPhone/iPad Safari में Share आइकन → "Add to Home Screen" चुनें।'
+                    : 'On iPhone/iPad Safari, tap Share → "Add to Home Screen" to install.'}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="hidden border-t pt-4 lg:block" style={{ borderColor: 'var(--pd-border)' }}>
             <Button type="button" variant="secondary" size="sm" onClick={handleLogout} className="w-full">
@@ -1236,7 +1275,7 @@ function UnifiedProfileContent({ user, onClose }: { user: User; onClose: () => v
                 {/* Active Portrait Stage (visible on md+; mobile already previews live portrait right above) */}
                 <div className="pd-glass-card-subtle hidden flex-col items-center justify-center p-4 text-center md:col-span-4 md:flex">
                   <span
-                    className="mb-2.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase"
+                    className="mb-2.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight"
                     style={{
                       backgroundColor: 'var(--pd-surface)',
                       borderColor: 'var(--pd-border)',
@@ -1619,7 +1658,7 @@ function UnifiedProfileContent({ user, onClose }: { user: User; onClose: () => v
 
                 {/* Quiet Account & Session Drawer */}
                 <div className="pd-glass-card-subtle p-3.5 sm:p-4 space-y-3 md:col-span-5">
-                  <p className="text-[11px] font-semibold tracking-wider uppercase" style={{ color: 'var(--pd-text-muted)' }}>
+                  <p className="text-xs font-semibold tracking-tight" style={{ color: 'var(--pd-text-muted)' }}>
                     {t.dangerZone}
                   </p>
                   <div className="flex flex-col gap-2">
